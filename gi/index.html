@@ -152,7 +152,7 @@ const dTxt=v=>typeof v==='number'?mdc(v):v==='unk'?'날짜 기억나지 않음':
 const TOD=[['새벽','0–6시'],['오전','6–12시'],['오후','12–18시'],['저녁·밤','18–24시']];
 
 /* ================= 상태 ================= */
-const UL={v_t:'입으로 나온 것',v_r:'구토 기간',v_n:'24시간 구토 횟수',v_m:'토할 때 모습',v_c:'토한 것',v_tm:'구토 시점',h_s:'토하려는 모습 지속',s_r:'배변 이상 기간',s_n:'24시간 변 횟수',s_c:'변 모양',s_q:'한 번에 보는 변의 양',s_bh:'변 볼 때 모습',uri:'소변 상태',s_b:'변에 묻거나 섞인 것',pn:'배 통증 의심 모습',pn_d:'배 통증 의심 시작일',app:'먹는 모습',a_f:'먹는 양이 줄기 시작한 날',a_l:'마지막 자발 식사',a_s:'간식',wat:'물 마시는 양',dch:'증상 전 먹은 것',eng:'활력',wt:'체중 변화',bel:'배 모양',v_bq:'토한 피의 양',v_cx:'토한 것에서 보인 것',bel_k:'배가 커진 모습',bel_d:'배가 커진 날',jau:'황달',gum:'잇몸 색',rep:'발정·분비물',ing_d:'섭취 확인 날짜',ing_sd:'섭취 추정 날짜',ing_r:'닿을 수 있는 곳인지',ing_h:'주워 먹는 편인지',rec:'이전 비슷한 증상 시기',rec_dx:'이전 설명',rec_tx:'이전 치료',vac:'기초 접종',ov_t:'받은 진료',ov_tk:'받은 검사',ov_d:'진료 날짜',ov_m:'마지막 투약',h_vet:'수의사 안내 여부',m_or:'먹는 약 이름',m_st:'약 사용 상태',dw:'마지막 구충',ct:'다른 동물 접촉',hx:'해당 사항'};
+const UL={v_t:'입으로 나온 것',v_r:'구토 기간',v_n:'24시간 구토 횟수',v_m:'토할 때 모습',v_c:'토한 것',v_tm:'구토 시점',v_tf:'먹은 직후 구토가 대부분인지',h_s:'토하려는 모습 지속',s_r:'배변 이상 기간',s_n:'24시간 변 횟수',s_c:'변 모양',s_q:'한 번에 보는 변의 양',s_bh:'변 볼 때 모습',uri:'소변 상태',s_b:'변에 묻거나 섞인 것',pn:'배 통증 의심 모습',pn_d:'배 통증 의심 시작일',app:'먹는 모습',a_f:'먹는 양이 줄기 시작한 날',a_l:'마지막 자발 식사',a_s:'간식',wat:'물 마시는 양',dch:'증상 전 먹은 것',eng:'활력',wt:'체중 변화',bel:'배 모양',v_bq:'토한 피의 양',v_cx:'토한 것에서 보인 것',bel_k:'배가 커진 모습',bel_d:'배가 커진 날',jau:'황달',gum:'잇몸 색',rep:'발정·분비물',ing_d:'섭취 확인 날짜',ing_sd:'섭취 추정 날짜',ing_r:'닿을 수 있는 곳인지',ing_h:'주워 먹는 편인지',rec:'이전 비슷한 증상 시기',rec_dx:'이전 설명',rec_tx:'이전 치료',vac:'기초 접종',ov_t:'받은 진료',ov_tk:'받은 검사',ov_d:'진료 날짜',ov_m:'마지막 투약',h_vet:'수의사 안내 여부',m_or:'먹는 약 이름',m_st:'약 사용 상태',dw:'마지막 구충',ct:'다른 동물 접촉',hx:'해당 사항'};
 const UNK=['잘 모르겠음','확인하지 못함','기억나지 않음'];
 const CORE=['v_r','v_n','s_r','s_c','app','eng','ing_d'];
 let A={},step=0,openF=new Set(),miss=null,zBack=false,t0=null,stT=[0,0,0,0,0,0],stS=Date.now(),sub=null,photos=0,flagT={};
@@ -232,7 +232,7 @@ const URO=O('평소처럼 나옴','평소보다 적게 나옴','몇 방울만 �
 const longCourse=()=>{const L=[A.v_r,A.s_r].filter(v=>v&&v.s!=null);return L.some(v=>v.s==='b'||(typeof v.s==='number'&&v.s>=13))};
 const stlLong=()=>{const v=A.s_r;return sym(STL)&&!!v&&(v.s==='b'||(typeof v.s==='number'&&v.s>=13))};
 const POPLAB={eng:'기립 불가·반응 저하',ing:'독성 물질 섭취',gdv:'위확장·염전 의심',cy:'청색증'};
-const HX2='집에서 해 본 것이 있음',HX3='전에도 비슷한 증상이 있었음',HX5='같이 사는 동물도 비슷한 증상이 있음';
+const HX2='병원에 오기 전 집에서 해 본 것이 있음',HX3='전에도 비슷한 증상이 있었음',HX5='같이 사는 동물도 비슷한 증상이 있음';
 const recPast=()=>has('hx',HX3);
 const ADOPT=true;
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임'].some(x=>has('home',x));
@@ -275,7 +275,7 @@ const SECS=[
   {id:'v_c',t:'multi',q:'토한 것은 어떻게 보였나요?',w:vomReal,c:2,req:1,o:O('풀어진 음식|사료·간식이 죽처럼 섞여 나옴',CAST+'|알갱이가 거의 그대로, 길쭉한 모양이기도 함','거품·투명한 물','노란 물','빨간 피','검붉거나 검은 것이 보임|커피 찌꺼기처럼 보이기도 함','풀·털 뭉치·물건|비닐·장난감 조각 등','!확인하지 못함|치운 뒤라 보지 못함 등')},
   {id:'v_bq',t:'one',q:'빨간 피는 얼마나 보였나요?',w:()=>vomReal()&&has('v_c','빨간 피'),req:1,c:2,o:O('조금 묻거나 섞임','많이 섞이거나 피만 나옴')},
   {id:'v_cx',t:'text',q:'토한 것에서 무엇이 보였는지 적어 주세요',hint:'사진은 마지막 칸에서 올릴 수 있습니다.',w:()=>vomReal()&&has('v_c','풀·털 뭉치·물건'),opt:1,ph:'예: 풀, 털 뭉치, 비닐 조각'},
-  {id:'v_tm',t:'multi',q:'언제 토했나요?',hint:'여러 번 토했다면 해당하는 것을 모두 골라 주세요.',w:vomReal,req:1,o:O('먹는 중이거나 먹은 직후 토함','먹고 한참 지나 토함','공복에 토함|새벽이나 아침 밥 먹기 전','물을 마신 직후 토함','먹은 때와 상관없이 토함','!잘 모르겠음')},
+  {id:'v_tm',t:'multi',q:'식사나 물과 관련해 언제 토했나요?',hint:'여러 번 토했다면 해당하는 것을 모두 골라 주세요.',w:vomReal,req:1,o:O('공복에 토함|새벽이나 아침 밥 먹기 전','먹는 중이거나 먹고 몇 분 안에 토함','먹고 한참 지나 토함','물을 마실 때마다 곧 토함','먹은 때와 상관없이 토함','!잘 모르겠음')},{id:'v_tf',t:'one',q:'먹고 몇 분 안에 토하는 일이 대부분인가요?',w:()=>vomReal()&&has('v_tm','먹는 중이거나 먹고 몇 분 안에 토함')&&A.v_n!=='1번',req:1,c:2,o:O('거의 매번 토함','가끔만 토함','잘 모르겠음')},
  ]},
  {id:'stl',step:2,t:'변',w:()=>sym(STL),items:()=>{const c=sp()==='c';return [
   {id:'s_r',t:'range',q:'평소와 다른 변을 본 날은 언제인가요?',hint:'처음 본 날과 마지막으로 본 날을 하나씩 눌러 주세요. 하루뿐이었다면 그날을 한 번만 누르면 됩니다.',req:1,tod:1,todl:'마지막으로 변을 본'},
@@ -347,7 +347,7 @@ const SECS=[
  /* ---------- 4단계 ---------- */
  {id:'oh',step:4,t:'다른 병원·약',items:()=>{const c=sp()==='c';return ohItems(c,{ovt:O('먹는 약','주사','수액','검사','!상담·진찰만','!잘 모르겠음'),ovtx:['먹는 약','주사','수액'],ovph:'예: ○○동물병원, 장염, 지사제',dzph:'예: 췌장염, 염증성 장질환, 신장병',mph:'예: 메트로니다졸, 세레니아'})}},
  {id:'hist',step:4,t:'그 밖에 해당하는 것',items:()=>{const c=sp()==='c';const y=ageY();return [
-  {id:'hx',t:'multi',q:'다음 중 해당하는 것이 있나요?',hint:'고른 항목만 조금 더 묻습니다.',req:1,o:O(HX2,HX3,HX5,'!해당 없음')},
+  {id:'hx',t:'multi',q:'다음 중 해당하는 것이 있나요?',hint:'고른 항목만 조금 더 묻습니다.',req:1,o:O(HX2+'|약을 먹이거나, 밥을 주지 않거나, 사료를 바꾸는 등',HX3,HX5,'!해당 없음')},
   {id:'home',t:'multi',q:'병원에 오기 전 집에서 무엇을 해 봤나요?',w:()=>has('hx',HX2),req:1,c:2,o:O(A.app==='밥을 주지 않음'?null:'밥을 주지 않음','집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임','영양제·유산균을 먹임','사료나 음식, 주는 방법을 바꿈')},
   {id:'h_vet',t:'one',q:'이번 증상에 쓰도록 수의사에게 안내받은 약인가요?',w:HMED,c:3,req:1,o:O('안내받음','안내받지 않음','잘 모르겠음')},
   {id:'h_x',t:'text',q:'어떤 약을 언제, 얼마나 먹였는지 적어 주세요',hint:'이름을 모르면 종류나 모양만 적어도 됩니다.',w:HMED,req:1,ph:'예: 어제 저녁 지사제 반 알'},
@@ -405,7 +405,7 @@ function flags(){const W=[],S=[],O2=[],C=[];const c=sp()==='c';
  else if(mCat()&&A.uri==='확인하지 못함')W.push(['uri','수컷 고양이, '+(uriPlace()==='stl'?'변 볼 때 힘주는 모습':'구토와 활력 저하·배 통증 의심')+'이 있고 소변은 확인하지 못했다고 함 — 배뇨 여부 확인']);
  else if(A.uri==='평소보다 적게 나옴')S.push('소변이 평소보다 적게 나온다고 함 — 배뇨량·마지막 정상 배뇨 확인');
  if(sym(ING)){const hit=ingHit();if(hit.length){const t=`먹은 것에 ${hit.join('·')} 언급 — 물질·양·시각 확인`;if(ingEv())W.push(['ing',t]);else S.push(t+' (먹었을 가능성만 있음)')}}
- if(has('v_tm','물을 마신 직후 토함')&&engLow())W.push(['water','물을 마시면 곧바로 토하고 활력도 떨어졌다고 함 — 탈수·폐색 확인']);
+ if(has('v_tm','물을 마실 때마다 곧 토함')&&engLow())W.push(['water','물을 마실 때마다 곧 토하고 활력도 떨어졌다고 함 — 탈수·폐색 확인']);
  if(has('m_inj','인슐린')&&(vomReal()||appLow()||sym(ANO)||A.app==='밥을 주지 않음'))W.push(['ins','인슐린 투여 중 구토·식욕 저하 — 혈당·케톤 확인']);
  const hmed=has('home','집에 있던 사람 약을 먹임');
  if(A.h_vet==='안내받지 않음'){if(hmed)W.push(['hm','이번 증상에 수의사 안내 없이 집에 있던 사람 약을 먹였다고 함']);else S.push('이번 증상에 수의사 안내 없이 예전에 처방받은 동물 약을 먹였다고 함')}
@@ -448,7 +448,7 @@ function stampFlags(){const {W}=flags();const n=new Date(),hm=`${String(n.getHou
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K=s=>s.replace(/^[!~]/,'').split('|')[0];
 const SUB=s=>{const p=s.replace(/^[!~]/,'').split('|');return p[1]||''};
-const RQ='<span class="rq" aria-label="꼭 답할 항목">*</span>';const qtx=(t,r)=>{t=String(t);const i=t.lastIndexOf(' ');return esc(t.slice(0,i+1))+'<span class="nw">'+esc(t.slice(i+1))+(r?RQ:'')+'</span>'};
+const RQ='<span class="rq" aria-label="꼭 답할 항목">*</span>';const qtx=(t,r,g)=>{t=String(t);const i=t.lastIndexOf(' ');return esc(t.slice(0,i+1))+'<span class="nw">'+esc(t.slice(i+1))+(r?RQ:'')+(g||'')+'</span>'};
 function opt(q,s,on,multi){const k=K(s),sb=SUB(s);return `<button type="button" class="o ${multi?'m':'r'}${on?' on':''}${s[0]==='~'?' ex':''}" aria-pressed="${on}" data-q="${esc(q)}" data-k="${esc(k)}" data-x="${s[0]==='!'?1:0}" data-m="${multi?1:0}"><span class="mk">${on?'✓':''}</span><span class="tx"><b>${esc(k)}</b>${sb?`<s>${esc(sb)}</s>`:''}</span></button>`}
 function ghosts(self){const G=[];[['v_r','구토'],['s_r','변']].forEach(([id,l])=>{if(id===self)return;const v=A[id];if(v&&typeof v.s==='number'){const e=typeof v.e==='number'?v.e:v.s;G.push([l,Math.min(v.s,e),Math.max(v.s,e)])}else if(v&&v.s==='b'&&typeof v.e==='number')G.push([l,v.e,13])});return G}
 function calHtml(q){const id=q.id,v=A[id],R=q.t==='range',G=ghosts(id);const done=R?!!(v&&(v.s==='unk'||(v.e!=null&&v.s!==v.e))):(v!=null&&v!=='');let h=`<div class="cal${done?' done':''}${(R?v&&v.s==='unk':v==='unk')?' dim':''}">`;
@@ -485,7 +485,7 @@ function itHtml(q){const id=q.id,v=A[id];const full=v==='unk'||v==='b'||(typeof 
 function qHtml(q){const id=q.id;
  if(q.t==='info')return `<div class="info">${q.html}</div>`;
  let hint=typeof q.hint==='function'?q.hint():q.hint;if(q.t==='cal'||q.t==='it')hint=hint?(q.hfirst?hint+'. 하루만 골라 주세요.':'하루만 골라 주세요. '+hint):'하루만 골라 주세요. 기억나는 범위에서 고르면 됩니다.';const tag=q.t==='multi'?'<span class="t">여러 개</span>':q.opt?'<span class="t">선택</span>':'';
- let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req)}${tag}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
+ let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req,tag)}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
  const uo=(q.t==='one'||q.t==='multi')&&!q.keepU?((q.dop?q.dop():q.o)||[]).filter(s=>UNK.includes(K(s))):[];const ucal=['cal','range','it'].includes(q.t);const uon=ucal?isU(A[id]):uo.length?isU(A[id]):false;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
@@ -510,10 +510,10 @@ function kidHtml(s){const q=visQ(s);const box=(id,inner)=>`<div class="ks${miss=
  return h+'</div>'}
 function cardHtml(s,no){if(s.kid)return kidHtml(s);const vq=flat(s.items()).filter(q=>!q.w||q.w());
  const sl=s.step===2?SECS.filter(x=>x.step===2&&!x.nochip&&(!x.w||x.w())).map(x=>x.id):[];const si=sl.indexOf(s.id)+1;
- let h=`<section class="card" id="c-${s.id}"><div class="ch"><span class="no">${no}</span><h2>${esc(s.t)}</h2>${s.st?`<small>${esc(s.st)}</small>`:''}${si?`<span class="stag">고르신 증상${sl.length>1?` ${si}/${sl.length}`:''}</span>`:''}</div>${si===1?'<p class="hint" style="margin:-4px 2px 12px">앞에서 고르신 증상을 하나씩 자세히 여쭙니다.</p>':''}`;
+ let h=`<section class="card" id="c-${s.id}"><div class="ch"><span class="no">${no}</span><h2>${esc(s.t)}</h2>${s.st?`<small>${esc(s.st)}</small>`:''}${si?`<span class="stag">고른 증상${sl.length>1?` ${si}/${sl.length}`:''}</span>`:''}</div>${si===1?'<p class="hint" style="margin:-4px 2px 12px">앞에서 고른 증상을 하나씩 자세히 묻습니다.</p>':''}`;
  if(s.fold&&!openF.has(s.id))return h+`<button type="button" class="fold" data-open="${s.id}">＋ 평소 먹는 사료와 간식 적기</button></section>`;
  let g=null;for(const q of vq){if(q._g&&q._g!==g){if(g)h+='</div>';g=q._g;h+=`<div class="sub"><h3>${esc(g)}</h3>`}else if(!q._g&&g){h+='</div>';g=null}h+=qHtml(q)}if(g)h+='</div>';return h+'</section>'}
-function ambHtml(){const {O:o}=flags();if(!o.length)return '';return `<div class="amb" role="status"><b>대기 공간 안내</b><br>다른 아이들과 떨어져 기다리실 수 있게 접수처에 말씀해 주세요.</div>`}
+function ambHtml(){const {O:o}=flags();if(!o.length)return '';return `<div class="amb" role="status"><b>대기 공간 안내</b><br>다른 아이들과 떨어져 기다릴 수 있도록 접수 데스크에 알려 주세요.</div>`}
 function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp.classList.toggle('off',step!==0||!!sub)}const y=window.scrollY,m=document.getElementById('main'),f=document.getElementById('foot');
  document.getElementById('steps').innerHTML=STEPS.map((_,i)=>`<i class="${i<=Math.min(step,4)?'on':''}"></i>`).join('');
  document.getElementById('stp').textContent=step<5?`${step+1} / 5 · ${STEPS[step]}`:'제출 완료';
@@ -529,7 +529,7 @@ function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp
 /* ================= 이벤트 ================= */
 function touch(){if(!t0){t0=Date.now();stS=t0}}
 let toastT=null;
-const MSG_OBS='보신 내용이 있으면 확인할 범위를 좁히는 데 도움이 됩니다. 기억나는 만큼만 골라 주세요.',MSG_HIS='이전 기록이 있으면 다시 확인할 부분을 줄일 수 있습니다. 기억나는 만큼만 골라 주세요.';
+const MSG_OBS='본 내용이 있으면 확인할 범위를 좁히는 데 도움이 됩니다. 기억나는 만큼만 골라 주세요.',MSG_HIS='이전 기록이 있으면 다시 확인할 부분을 줄일 수 있습니다. 기억나는 만큼만 골라 주세요.';
 const isHist=id=>['rec','rec_dx','vac','h_vet','ov_d','ov_t','ov_m','m_or','m_st','dw'].includes(id);
 /* 모름 안내: 1·2번째는 조용히, 3번째부터 또는 중요 항목은 첫 번째부터 3초 */
 function maybeToast(id){if(!(unkList().length>=3||CORE.includes(id)))return;toast(isHist(id)?MSG_HIS:MSG_OBS)}
@@ -571,7 +571,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.txt){touch();A[t.dataset.txt]=t.value.trim()||undefined;const nb=document.getElementById('next');if(nb)nb.classList.toggle('off',!!firstMiss(step+1))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='yr'||t.id==='mo'){A.yr=document.getElementById('yr').value;A.mo=document.getElementById('mo').value;delete A.bd;after()}
+ if(t.id==='yr'||t.id==='mo'){const yE=document.getElementById('yr');if(t.id==='mo'&&t.value&&yE.value==='')yE.value='0';A.yr=yE.value;A.mo=document.getElementById('mo').value;delete A.bd;after()}
  if(t.id==='bd'&&t.value){const b=new Date(t.value+'T00:00');let m=(T0.getFullYear()-b.getFullYear())*12+(T0.getMonth()-b.getMonth());if(T0.getDate()<b.getDate())m--;m=Math.max(0,m);A.bd=t.value;A.yr=String(Math.min(25,Math.floor(m/12)));A.mo=String(m%12||'');after()}
  if(t.id==='pic'){photos=Math.min(5,t.files.length);render(true)}});
 function findQ(id){if(id.endsWith('_tod'))return {o:TOD.map(([a,b])=>a+'|'+b)};if(id==='age')return {id:'age',t:'age'};let f=null;for(const s of SECS)for(const q of flat(s.items()))if(q.id===id){if(secVis(s)&&(!q.w||q.w()))return q;if(!f)f=q}return f}
@@ -604,7 +604,7 @@ function zLines(){const L=[];
  L.push(['oh','다른 병원·약',(A.oh||[]).join(' · ')]);
  L.push(['hx','그 밖에',(A.hx||[]).join(' · ')]);
  return L}
-function zHtml(){return `<section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성하신 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
+function zHtml(){return `<section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
 
 /* ================= 차트 요약: [글, 단계] 0 일반 · 1 굵게 · 2 굵은 빨강(최대 4) ================= */
 function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0])]);const F=flags();
@@ -626,7 +626,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   {const rg_=has('v_m',REGUR),ca_=has('v_c',CAST);if(A.v_m)L.push(isU(A.v_m)?['토할 때 모습 미확인',0]:[A.v_m.map(x=>x==='배에 힘을 주며 토함'?'배에 힘주며 토함':'힘주지 않고 나옴').join(', '),0]);
    if(rg_||ca_)L.push([`토출 의심(${O(rg_&&'힘주지 않고 나옴',ca_&&'뭉친 사료').join(' · ')})`,rg_&&ca_?3:2])}
   if(A.v_c)L.push(isU(A.v_c)?['토한 것 미확인',0]:[A.v_c.map(x=>x==='빨간 피'?`빨간 피(${A.v_bq||'양 미입력'})`:x==='검붉거나 검은 것이 보임'?'검붉거나 검은 것':x===CAST?'뭉친 사료':x==='풀·털 뭉치·물건'?`풀·털 뭉치·물건${A.v_cx?' "'+A.v_cx+'"':''}`:x).join(', '),has('v_c','검붉거나 검은 것이 보임')||(has('v_c','빨간 피')&&A.v_bq==='많이 섞이거나 피만 나옴')?3:has('v_c','빨간 피')||has('v_c','풀·털 뭉치·물건')?2:0]);
-  if(A.v_tm)L.push(isU(A.v_tm)?['토한 때 미확인',0]:[A.v_tm.join(', '),has('v_tm','물을 마신 직후 토함')?(engLow()?3:2):has('v_tm','먹고 한참 지나 토함')?1:0]);
+  if(A.v_tm)L.push(isU(A.v_tm)?['토한 때 미확인',0]:[A.v_tm.map(x=>x==='먹는 중이거나 먹고 몇 분 안에 토함'&&A.v_tf&&!isU(A.v_tf)?x+'('+(A.v_tf==='거의 매번 토함'?'거의 매번':'가끔')+')':x).join(', '),has('v_tm','물을 마실 때마다 곧 토함')?(engLow()?3:2):has('v_tm','먹는 중이거나 먹고 몇 분 안에 토함')&&A.v_tf==='거의 매번 토함'?2:has('v_tm','먹고 한참 지나 토함')?1:0]);
   add('구토',L)}
  /* 변 */
  if(sym(STL)){const L=[];
@@ -679,7 +679,7 @@ const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/
 const end=t=>/[.]$/.test(t)?t:t+'.';
 const LVS=l=>l===3?'color:#b3261e;font-weight:700':l===2?'color:#b3261e':l===1?'font-weight:700':'';
 const popLast=()=>{const v=Object.values(popT);return v.length?v.sort().pop():''};
-function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1])}:null}
+function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1]).filter(Boolean)}:null}
 function sumHTML(s){let h=`<div style="color:#7d8a90;font-size:12px">${esc(s.head)}</div><div style="font-weight:700;margin:3px 0 2px">${esc(s.basic)}</div>`;
  {const pr=prio();if(pr)h+=`<div style="${pr.lv==='우선 진료'?'color:#b3261e;font-weight:700':'color:#c25e00;font-weight:700'}">${pr.lv} · ${esc(pr.why.join(', '))}</div>`}
  if(popLast())h+=`<div style="color:#b3261e;font-weight:700">알림 창 표시 ${popLast()}</div>`;
@@ -693,7 +693,7 @@ function submit(){stamp();const n=new Date();sub={no:String(1000+Math.floor(Math
 const SHEET='https://script.google.com/macros/s/AKfycbzTE9RKlPi2Ttftzr4fKg31DllJn7FbDfG8RDhOhYUAwxF9ksjxSdRD9TK82z1RDVJa/exec';
 function send(){try{const age=A.yr!=null&&A.yr!==''?(+A.yr?A.yr+'살':(+A.mo?A.mo+'개월':'')):'';const body=JSON.stringify({sp:A.sp||'',name:(A.name||'').trim(),age,kind:'소화기',summary:sumText(summary()),html:sumHTML(summary()),raw:{A,no:sub.no,sec:sub.sec}});if(window.__noSend){window.__sent=body;return}fetch(SHEET,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{})}catch(e){}}
 const mmss=s=>`${Math.floor(s/60)}분 ${Math.round(s%60)}초`;
-function doneHtml(){return `<div class="done"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 접수처에서 아이 이름과 함께 확인합니다.</p></div>${(()=>{const p=prio();return p&&p.msg?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
+function doneHtml(){return `<div class="done"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 접수처에서 아이 이름과 함께 확인합니다.</p></div>${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
 <div class="guide"><h3>진료는 이렇게 진행됩니다</h3><ul><li>진찰 후 필요한 검사를 말씀드립니다.</li><li>처치가 필요하면 낮 동안 병원에서 수액 처치를 하고 귀가합니다.</li><li>검사로 확인된 내용과 확인되지 않은 부분을 설명드립니다. 필요한 경우 추가 검사가 가능한 병원으로 연결해 드립니다.</li></ul></div>
 <div class="staff"><h3>직원용 차트 요약 (시험 운영 중에만 이 화면에 보입니다)</h3><div class="sum" id="sumbox">${sumHTML(summary())}</div>
 <div class="cpb"><button class="btn" id="cpRich">서식 포함 복사</button><button class="btn ghost" id="cpPlain">글자만 복사</button></div>

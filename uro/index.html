@@ -243,7 +243,7 @@ function ohSum(P){const L=[];
  else if(A.oh&&!has('oh','해당 없음'))L.push(['이번 증상과 별개로 쓰는 약·주사 없음',0]);
  if(has('oh',OH4))L.push(['최근 3개월 타병원 검사 있음(결과지 확인)',0]);
  return L}
-const HX2='집에서 해 본 것이 있음',HX3='전에도 비슷한 증상이 있었음',HX5='같이 사는 동물도 비슷한 증상이 있음',HX7='요도가 막혀 소변줄을 넣은 적이 있음',HX8='중독될 수 있는 것을 먹거나 핥았을 가능성이 있음';
+const HX2='병원에 오기 전 집에서 해 본 것이 있음',HX3='전에도 비슷한 증상이 있었음',HX5='같이 사는 동물도 비슷한 증상이 있음',HX7='요도가 막혀 소변줄을 넣은 적이 있음',HX8='중독될 수 있는 것을 먹거나 핥았을 가능성이 있음';
 const recPast=()=>has('hx',HX3);
 const tox=()=>has('hx',HX8);
 const toxEv=()=>tox()&&['먹거나 핥는 모습을 직접 봄','남은 흔적을 발견함'].includes(A.tox_ev);
@@ -318,7 +318,7 @@ const SECS=[
  ]}},
  {id:'oh',step:4,t:'다른 병원·약',items:()=>{const c=sp()==='c';return ohItems(c,{ovt:O('먹는 약','주사','수액','소변줄|요도에 관을 넣어 소변을 뺌','검사','!상담·진찰만','!잘 모르겠음'),ovtx:['먹는 약','주사','수액','소변줄'],ovph:'예: ○○동물병원, 방광염, 항생제',dzph:'예: 방광 결석, 만성 신장병, 당뇨',mph:'예: 베나제프릴, 항생제'})}},
  {id:'hist',step:4,t:'그 밖에 해당하는 것',items:()=>{const c=sp()==='c';const y=ageY();return [
-  {id:'hx',t:'multi',q:'다음 중 해당하는 것이 있나요?',hint:'고른 항목만 조금 더 묻습니다.',req:1,o:O(HX2,HX3,HX7,HX8+(c?'|백합의 꽃·잎·꽃가루·꽃병 물, 부동액, 사람 진통제 등':'|포도·건포도, 부동액, 사람 진통제 등'),HX5,'!해당 없음')},
+  {id:'hx',t:'multi',q:'다음 중 해당하는 것이 있나요?',hint:'고른 항목만 조금 더 묻습니다.',req:1,o:O(HX2+'|물을 더 마시게 하거나, 습식 사료로 바꾸거나, 약을 먹이는 등',HX3,HX7,HX8+(c?'|백합의 꽃·잎·꽃가루·꽃병 물, 부동액, 사람 진통제 등':'|포도·건포도, 부동액, 사람 진통제 등'),HX5,'!해당 없음')},
   {id:'home',t:'multi',q:'병원에 오기 전 집에서 무엇을 해 봤나요?',w:()=>has('hx',HX2),req:1,c:2,o:O('물을 더 마시게 함','습식 사료로 바꿈','집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임','영양제를 먹임|크랜베리 등')},
   {id:'h_vet',t:'one',q:'이번 증상에 쓰도록 수의사에게 안내받은 약인가요?',w:HMED,c:3,req:1,o:O('안내받음','안내받지 않음','잘 모르겠음')},
   {id:'h_x',t:'text',q:'어떤 약을 언제, 얼마나 먹였는지 적어 주세요',hint:'이름을 모르면 종류나 모양만 적어도 됩니다.',w:HMED,req:1,ph:'예: 전에 처방받은 항생제, 어제 저녁에 한 알'},
@@ -347,7 +347,7 @@ function VOID(main){const c=sp()==='c';const L=[];
  L.push({id:'u_last',t:'it',q:'마지막으로 평소만큼 소변을 본 때는 언제인가요?',hint:'직접 보거나 패드·모래로 확인한 때를 기준으로 합니다.',w:()=>[LESS,DROPS,NOFLOW].includes(A.u_amt),req:1});
  L.push(
   {id:'u_bh',t:'multi',q:has('sym',U3)?'소변 볼 때 힘주거나 아파하는 모습은 어땠나요?':'소변을 볼 때 어떤 모습이었나요?',hint:has('sym',U3)?'해당하는 것을 모두 골라 주세요.':undefined,req:1,o:O('오래 자세를 잡음','힘을 줌|소변을 보려는지 변을 보려는지 구분하기 어려운 경우 포함','소리를 내거나 아파함','자세를 풀었다가 금방 다시 잡음',c?'화장실에 들어갔다 금방 나옴':null,c?'화장실 밖에서도 자세를 잡음':null,sym(U8)?null:'소변 자세를 잡은 뒤 생식기를 핥음',has('sym',U3)?null:'!평소와 비슷함','!잘 모르겠음')},
-  {id:'u_st',t:'multi',q:'이번 증상이 생긴 뒤 소변이 나왔을 때 줄기는 어땠나요?',w:()=>!c&&(sym(U2)||sym(U3)),req:1,c:2,o:O('!평소와 비슷함','가늘어짐','끊기며 나옴','방울방울 떨어짐','!소변이 나온 적 없음','!확인하지 못함')});
+  {id:'u_st',t:'multi',q:'소변이 어떻게 나왔나요?',w:()=>!c&&(sym(U2)||sym(U3)),req:1,c:2,o:O('!평소처럼 나옴','가늘게 나옴','끊기며 나옴',A.u_amt===DROPS?null:'방울방울 떨어짐','!확인하지 못함')});
  return L}
 const STEPS=['아이 정보와 증상','지금 증상','지금 상태','이전 증상과 평소 관리','작성 내용 확인'];
 
@@ -379,7 +379,7 @@ function stampFlags(){const {W}=flags();const n=new Date(),hm=`${String(n.getHou
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const K=s=>s.replace(/^[!~]/,'').split('|')[0];
 const SUB=s=>{const p=s.replace(/^[!~]/,'').split('|');return p[1]||''};
-const RQ='<span class="rq" aria-label="꼭 답할 항목">*</span>';const qtx=(t,r)=>{t=String(t);const i=t.lastIndexOf(' ');return esc(t.slice(0,i+1))+'<span class="nw">'+esc(t.slice(i+1))+(r?RQ:'')+'</span>'};
+const RQ='<span class="rq" aria-label="꼭 답할 항목">*</span>';const qtx=(t,r,g)=>{t=String(t);const i=t.lastIndexOf(' ');return esc(t.slice(0,i+1))+'<span class="nw">'+esc(t.slice(i+1))+(r?RQ:'')+(g||'')+'</span>'};
 function opt(q,s,on,multi){const k=K(s),sb=SUB(s);return `<button type="button" class="o ${multi?'m':'r'}${on?' on':''}${s[0]==='~'?' ex':''}" aria-pressed="${on}" data-q="${esc(q)}" data-k="${esc(k)}" data-x="${s[0]==='!'?1:0}" data-m="${multi?1:0}"><span class="mk">${on?'✓':''}</span><span class="tx"><b>${esc(k)}</b>${sb?`<s>${esc(sb)}</s>`:''}</span></button>`}
 function ghosts(self){const G=[];[['u_r','소변 변화']].forEach(([id,l])=>{if(id===self)return;const v=A[id];if(v&&typeof v.s==='number'){const e=typeof v.e==='number'?v.e:v.s;G.push([l,Math.min(v.s,e),Math.max(v.s,e)])}else if(v&&v.s==='b'&&typeof v.e==='number')G.push([l,v.e,13])});return G}
 function calHtml(q){const id=q.id,v=A[id],R=q.t==='range',G=ghosts(id);const done=R?!!(v&&(v.s==='unk'||(v.e!=null&&v.s!==v.e))):(v!=null&&v!=='');let h=`<div class="cal${done?' done':''}${(R?v&&v.s==='unk':v==='unk')?' dim':''}">`;
@@ -416,7 +416,7 @@ function itHtml(q){const id=q.id,v=A[id];const full=v==='unk'||v==='b'||(typeof 
 function qHtml(q){const id=q.id;
  if(q.t==='info')return `<div class="info">${q.html}</div>`;
  let hint=typeof q.hint==='function'?q.hint():q.hint;if(q.t==='cal'||q.t==='it')hint=hint?(q.hfirst?hint+'. 하루만 골라 주세요.':'하루만 골라 주세요. '+hint):'하루만 골라 주세요. 기억나는 범위에서 고르면 됩니다.';const tag=q.t==='multi'?'<span class="t">여러 개</span>':q.opt?'<span class="t">선택</span>':'';
- let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req)}${tag}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
+ let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req,tag)}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
  const uo=(q.t==='one'||q.t==='multi')&&!q.keepU?((q.dop?q.dop():q.o)||[]).filter(s=>UNK.includes(K(s))):[];const ucal=['cal','range','it'].includes(q.t);const uon=ucal?isU(A[id]):uo.length?isU(A[id]):false;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
@@ -441,10 +441,10 @@ function kidHtml(s){const q=visQ(s);const box=(id,inner)=>`<div class="ks${miss=
  return h+'</div>'}
 function cardHtml(s,no){if(s.kid)return kidHtml(s);const vq=flat(s.items()).filter(q=>!q.w||q.w());
  const sl=s.step===2?SECS.filter(x=>x.step===2&&!x.nochip&&(!x.w||x.w())).map(x=>x.id):[];const si=sl.indexOf(s.id)+1;
- let h=`<section class="card" id="c-${s.id}"><div class="ch"><span class="no">${no}</span><h2>${esc(s.t)}</h2>${s.st?`<small>${esc(s.st)}</small>`:''}${si?`<span class="stag">고르신 증상${sl.length>1?` ${si}/${sl.length}`:''}</span>`:''}</div>${si===1?'<p class="hint" style="margin:-4px 2px 12px">앞에서 고르신 증상을 하나씩 자세히 여쭙니다.</p>':''}`;
+ let h=`<section class="card" id="c-${s.id}"><div class="ch"><span class="no">${no}</span><h2>${esc(s.t)}</h2>${s.st?`<small>${esc(s.st)}</small>`:''}${si?`<span class="stag">고른 증상${sl.length>1?` ${si}/${sl.length}`:''}</span>`:''}</div>${si===1?'<p class="hint" style="margin:-4px 2px 12px">앞에서 고른 증상을 하나씩 자세히 묻습니다.</p>':''}`;
  if(s.fold&&!openF.has(s.id))return h+`<button type="button" class="fold" data-open="${s.id}">＋ 평소 먹는 사료와 간식 적기</button></section>`;
  let g=null;for(const q of vq){if(q._g&&q._g!==g){if(g)h+='</div>';g=q._g;h+=`<div class="sub"><h3>${esc(g)}</h3>`}else if(!q._g&&g){h+='</div>';g=null}h+=qHtml(q)}if(g)h+='</div>';return h+'</section>'}
-function ambHtml(){const {O:o}=flags();if(!o.length)return '';return `<div class="amb" role="status"><b>대기 공간 안내</b><br>다른 아이들과 떨어져 기다리실 수 있게 접수처에 말씀해 주세요.</div>`}
+function ambHtml(){const {O:o}=flags();if(!o.length)return '';return `<div class="amb" role="status"><b>대기 공간 안내</b><br>다른 아이들과 떨어져 기다릴 수 있도록 접수 데스크에 알려 주세요.</div>`}
 function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp.classList.toggle('off',step!==0||!!sub)}const y=window.scrollY,m=document.getElementById('main'),f=document.getElementById('foot');
  document.getElementById('steps').innerHTML=STEPS.map((_,i)=>`<i class="${i<=Math.min(step,4)?'on':''}"></i>`).join('');
  document.getElementById('stp').textContent=step<5?`${step+1} / 5 · ${STEPS[step]}`:'제출 완료';
@@ -460,7 +460,7 @@ function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp
 /* ================= 이벤트 ================= */
 function touch(){if(!t0){t0=Date.now();stS=t0}}
 let toastT=null;
-const MSG_OBS='보신 내용이 있으면 확인할 범위를 좁히는 데 도움이 됩니다. 기억나는 만큼만 골라 주세요.',MSG_HIS='이전 기록이 있으면 다시 확인할 부분을 줄일 수 있습니다. 기억나는 만큼만 골라 주세요.';
+const MSG_OBS='본 내용이 있으면 확인할 범위를 좁히는 데 도움이 됩니다. 기억나는 만큼만 골라 주세요.',MSG_HIS='이전 기록이 있으면 다시 확인할 부분을 줄일 수 있습니다. 기억나는 만큼만 골라 주세요.';
 const isHist=id=>['rec','rec_dx','h_vet','ov_d','ov_t','ov_m','m_or','m_st','cath'].includes(id);
 /* 모름 안내: 1·2번째는 조용히, 3번째부터 또는 중요 항목은 첫 번째부터 3초 */
 function maybeToast(id){if(!(unkList().length>=3||CORE.includes(id)))return;toast(isHist(id)?MSG_HIS:MSG_OBS)}
@@ -502,7 +502,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.txt){touch();A[t.dataset.txt]=t.value.trim()||undefined;const nb=document.getElementById('next');if(nb)nb.classList.toggle('off',!!firstMiss(step+1))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='yr'||t.id==='mo'){A.yr=document.getElementById('yr').value;A.mo=document.getElementById('mo').value;delete A.bd;after()}
+ if(t.id==='yr'||t.id==='mo'){const yE=document.getElementById('yr');if(t.id==='mo'&&t.value&&yE.value==='')yE.value='0';A.yr=yE.value;A.mo=document.getElementById('mo').value;delete A.bd;after()}
  if(t.id==='bd'&&t.value){const b=new Date(t.value+'T00:00');let m=(T0.getFullYear()-b.getFullYear())*12+(T0.getMonth()-b.getMonth());if(T0.getDate()<b.getDate())m--;m=Math.max(0,m);A.bd=t.value;A.yr=String(Math.min(25,Math.floor(m/12)));A.mo=String(m%12||'');after()}
  if(t.id==='pic'){photos=Math.min(5,t.files.length);render(true)}});
 function findQ(id){if(id.endsWith('_tod'))return {o:TOD.map(([a,b])=>a+'|'+b)};if(id==='age')return {id:'age',t:'age'};let f=null;for(const s of SECS)for(const q of flat(s.items()))if(q.id===id){if(secVis(s)&&(!q.w||q.w()))return q;if(!f)f=q}return f}
@@ -537,7 +537,7 @@ function zLines(){const L=[];
  L.push(['oh','다른 병원·약',(A.oh||[]).join(' · ')]);
  L.push(['hx','그 밖에',(A.hx||[]).join(' · ')]);
  return L}
-function zHtml(){return `<section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성하신 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
+function zHtml(){return `<section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
 
 /* ================= 차트 요약: [글, 단계] 0 일반 · 1 굵게 · 2 굵은 빨강(최대 4) ================= */
 function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0])]);
@@ -565,7 +565,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   if(A.u_vol)L.push(isU(A.u_vol)?['하루 소변량 미확인',0]:[`하루 소변량 ${A.u_vol==='평소와 비슷함'?'평소와 비슷':A.u_vol}`,A.u_vol==='감소'?(sysLow?3:2):A.u_vol==='증가'?(pyo&&sysLow?3:pyo?2:1):0]);
   if(A.u_last!=null&&[LESS,DROPS,NOFLOW].includes(A.u_amt))L.push([A.u_last==='unk'?'마지막 정상량 배뇨 시각 미확인':`마지막 정상량 배뇨 확인: ${itS('u_last')}`,A.u_amt===NOFLOW||A.u_last==='unk'&&blockAmt()?3:lh!=null&&lh>=12?2:1]);
   if(A.u_bh)L.push(has('u_bh','평소와 비슷함')?['소변 볼 때 모습 평소와 비슷',0]:isU(A.u_bh)?['소변 볼 때 모습 미확인',0]:[A.u_bh.map(x=>({'힘을 줌':'힘줌','소리를 내거나 아파함':'소리 내거나 아파함','자세를 풀었다가 금방 다시 잡음':'자세 풀었다가 금방 다시 잡음','소변 자세를 잡은 뒤 생식기를 핥음':'자세 잡은 뒤 생식기 핥음'})[x]||x).join(', '),mCat()&&strain()?2:1]);
-  if(A.u_st)L.push(isU(A.u_st)?['소변 줄기 미확인',0]:has('u_st','평소와 비슷함')?['소변 줄기 평소와 비슷',0]:has('u_st','소변이 나온 적 없음')?['증상 뒤 소변이 나온 적 없음',3]:[`소변 줄기 ${A.u_st.join(', ')}`,2]);
+  if(A.u_st)L.push(isU(A.u_st)?['소변 줄기 미확인',0]:has('u_st','평소처럼 나옴')?['소변 줄기 평소와 비슷',0]:[`소변 줄기 ${A.u_st.join(', ')}`,2]);
   if(A.u_x)L.push([`"${A.u_x}"`,1]);
   if(L.length)add('배뇨',L)}
  /* 소변 색 */
@@ -620,7 +620,7 @@ const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/
 const end=t=>/[.]$/.test(t)?t:t+'.';
 const LVS=l=>l===3?'color:#b3261e;font-weight:700':l===2?'color:#b3261e':l===1?'font-weight:700':'';
 const popLast=()=>{const v=Object.values(popT);return v.length?v.sort().pop():''};
-function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1])}:null}
+function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1]).filter(Boolean)}:null}
 function sumHTML(s){let h=`<div style="color:#7d8a90;font-size:12px">${esc(s.head)}</div><div style="font-weight:700;margin:3px 0 2px">${esc(s.basic)}</div>`;
  {const pr=prio();if(pr)h+=`<div style="${pr.lv==='우선 진료'?'color:#b3261e;font-weight:700':'color:#c25e00;font-weight:700'}">${pr.lv} · ${esc(pr.why.join(', '))}</div>`}
  if(popLast())h+=`<div style="color:#b3261e;font-weight:700">알림 창 표시 ${popLast()}</div>`;
@@ -634,7 +634,7 @@ function submit(){stamp();const n=new Date();sub={no:String(1000+Math.floor(Math
 const SHEET='https://script.google.com/macros/s/AKfycbzTE9RKlPi2Ttftzr4fKg31DllJn7FbDfG8RDhOhYUAwxF9ksjxSdRD9TK82z1RDVJa/exec';
 function send(){try{const age=A.yr!=null&&A.yr!==''?(+A.yr?A.yr+'살':(+A.mo?A.mo+'개월':'')):'';const body=JSON.stringify({sp:A.sp||'',name:(A.name||'').trim(),age,kind:'비뇨기',summary:sumText(summary()),html:sumHTML(summary()),raw:{A,no:sub.no,sec:sub.sec}});if(window.__noSend){window.__sent=body;return}fetch(SHEET,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{})}catch(e){}}
 const mmss=s=>`${Math.floor(s/60)}분 ${Math.round(s%60)}초`;
-function doneHtml(){return `<div class="done"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 접수처에서 아이 이름과 함께 확인합니다.</p></div>${(()=>{const p=prio();return p&&p.msg?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
+function doneHtml(){return `<div class="done"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 접수처에서 아이 이름과 함께 확인합니다.</p></div>${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
 <div class="guide"><h3>진료는 이렇게 진행됩니다</h3><ul><li>진찰 후 필요한 검사를 말씀드립니다.</li><li>검사로 확인된 내용과 확인되지 않은 부분을 설명드립니다. 필요한 경우 추가 검사가 가능한 병원으로 연결해 드립니다.</li></ul></div>
 <div class="staff"><h3>직원용 차트 요약 (시험 운영 중에만 이 화면에 보입니다)</h3><div class="sum" id="sumbox">${sumHTML(summary())}</div>
 <div class="cpb"><button class="btn" id="cpRich">서식 포함 복사</button><button class="btn ghost" id="cpPlain">글자만 복사</button></div>
