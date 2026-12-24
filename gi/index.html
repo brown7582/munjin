@@ -194,7 +194,7 @@ const BASIC=()=>[A.name,A.sp,AGES(),SEXS()].filter(Boolean).join(' ');
 const MEDS=()=>[...(A.m_inj||[]),...(A.m_or||[]).filter(x=>x!=='먹는 약은 없음')].map(x=>x==='이름을 모르는 약이 있음'?'이름 모르는 약':x==='심장약·이뇨제'?'심장약 또는 이뇨제':x);
 const LVM=(arr,map,dl)=>arr.reduce((m,x)=>Math.max(m,map[x]??dl??0),0);
 const fmtList=a=>a.filter(Boolean).join(', ');
-const APPO=O('평소처럼 먹음','평소보다 많이 남김','몇 입만 먹음','평소와 달리 손으로 줘야 먹음','다가왔지만 먹지 않음|냄새만 맡고 돌아섬','밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음','~밥을 주지 않음|검사나 처치 때문에 금식한 경우 등','~확인하지 못함');
+const APPO=O('평소처럼 먹음','평소보다 많이 남김','몇 입만 먹음','평소와 달리 손으로 줘야 먹음','다가왔지만 먹지 않음|냄새만 맡고 돌아섬','밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음','~밥을 주지 않음|일부러 굶겼거나 검사·처치로 금식한 경우','~확인하지 못함');
 function APPSUM(L,c){
  if(A.app)L.push(isU(A.app)?['먹는 모습 미확인',0]:[{'평소처럼 먹음':'밥 평소처럼 먹음','평소보다 많이 남김':'밥 평소보다 많이 남김','몇 입만 먹음':'밥 몇 입만 먹음','평소와 달리 손으로 줘야 먹음':'손으로 줘야 먹음(평소와 다름)','다가왔지만 먹지 않음':'밥에 다가오지만 안 먹음','밥에 다가오지 않음':'밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음':'먹으려다 자꾸 흘리거나 뱉음','밥을 주지 않음':'금식으로 밥을 주지 않음'}[A.app],{'평소처럼 먹음':0,'밥을 주지 않음':0,'평소보다 많이 남김':1,'평소와 달리 손으로 줘야 먹음':1}[A.app]??2]);
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'?2:A.a_s==='조금만 먹음'?1:0]);
@@ -341,7 +341,7 @@ const SECS=[
 
   {id:'uri',t:'one',q:'최근 소변은 어떻게 나오나요?',hint:'화장실에 남은 소변 덩어리도 함께 봐 주세요.',w:()=>uriPlace()==='belly',c:2,req:1,o:URO},
   {id:'jau',t:'one',q:'이번 증상이 생긴 뒤 눈 흰자나 잇몸이 노랗게 보였나요?',w:()=>engLow()||appLow()||sym(ANO),req:1,o:O('노랗게 보임','노랗게 보이지 않음','확인하지 못함')},
-  {id:'gum',t:'one',q:'최근에 본 잇몸은 어떤 색이었나요?',w:bleed,req:1,c:2,o:O('분홍색','하얗거나 창백함','푸르스름함','색소가 많아 구분하기 어려움|잇몸에 검은 색소가 많음','확인하지 못함')},
+  {id:'gum',t:'one',q:'최근에 본 잇몸은 어떤 색이었나요?',hint:'보지 못했거나 색소 때문에 구분하기 어렵다면 모름을 눌러 주세요.',w:bleed,req:1,c:2,o:O('분홍색|건강할 때의 잇몸 색','하얗거나 창백함','푸르스름함','확인하지 못함')},
   {id:'rep',t:'multi',q:'최근 2개월 안에 이런 일이 있었나요?',w:fInt,req:1,o:O('발정이 있었음',c?'생식기에서 피나 고름 같은 분비물이 나옴':'평소 발정 때와 다른 출혈이나 분비물이 있었음','!해당 없음','!확인하지 못함','!기억나지 않음')},
  ]}},
  /* ---------- 4단계 ---------- */
@@ -482,7 +482,7 @@ function itHtml(q){const id=q.id,v=A[id];const full=v==='unk'||v==='b'||(typeof 
   const t=itH(id);h+=(t!=null||hr==='unk')?`<div class="calst ok"><span class="cst">✓ ${esc(itTxt(id))}</span><button type="button" class="clr" data-calclr="${id}">다시 선택</button></div>`:(typeof hr==='number'&&!ap?'<div class="calst wait">오전·오후도 골라 주세요</div>':ap&&hr==null?'<div class="calst wait">몇 시쯤인지도 골라 주세요</div>':'');h+='</div>'}
  if(v==='b')h+=`<div class="itm"><p>기억나는 날짜와 시간을 적어 주세요 <span style="color:var(--soft)">(선택)</span></p><textarea id="t-${id}__x" data-txt="${id}__x" placeholder="예: 12월 10일 저녁">${esc(A[id+'__x']||'')}</textarea></div>`;
  return h}
-function qHtml(q){const id=q.id;
+const INL=(q,s,o)=>{const n=q.inl;if(!n||K(s)!==n.k||!o)return '';const i=n.id;return `<div class="inlw${miss===i?' miss':''}" id="q-${i}" style="margin:-1px 0 4px 30px">${miss===i?'<span class="mt" style="margin:0 0 4px;display:inline-block">입력해 주세요</span>':''}<textarea id="t-${i}" data-txt="${i}" placeholder="${esc(n.ph||'')}" style="min-height:48px">${esc(A[i]||'')}</textarea></div>`};function qHtml(q){const id=q.id;if(q.inlOf)return '';
  if(q.t==='info')return `<div class="info">${q.html}</div>`;
  let hint=typeof q.hint==='function'?q.hint():q.hint;if(q.t==='cal'||q.t==='it')hint=hint?(q.hfirst?hint+'. 하루만 골라 주세요.':'하루만 골라 주세요. '+hint):'하루만 골라 주세요. 기억나는 범위에서 고르면 됩니다.';const tag=q.t==='multi'?'<span class="t">여러 개</span>':q.opt?'<span class="t">선택</span>':'';
  let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req,tag)}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
@@ -490,7 +490,7 @@ function qHtml(q){const id=q.id;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
   if(q.c)h+=`<div class="os c${q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>';
-  else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
+  else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)+INL(q,s,on(s))).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
  else if(q.t==='cal'||q.t==='range')h+=calHtml(q);
  else if(q.t==='it')h+=itHtml(q);
  else if(q.t==='text'){const open=!q.opt||openF.has(id)||A[id];h+=open?(id==='name'?`<input type="text" id="t-name" data-txt="name" placeholder="${esc(q.ph)}" value="${esc(A.name||'')}">`:`<textarea id="t-${id}" data-txt="${id}" placeholder="${esc(q.ph||'')}">${esc(A[id]||'')}</textarea>`):`<button type="button" class="fold" data-open="${id}">＋ 적기</button>`}

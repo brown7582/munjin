@@ -207,13 +207,13 @@ const BASIC=()=>[A.name,A.sp,AGES(),SEXS()].filter(Boolean).join(' ');
 const MEDS=()=>[...(A.m_inj||[]),...(A.m_or||[]).filter(x=>x!=='먹는 약은 없음')].map(x=>x==='이름을 모르는 약이 있음'?'이름 모르는 약':x==='심장약·이뇨제'?'심장약 또는 이뇨제':x);
 const LVM=(arr,map,dl)=>arr.reduce((m,x)=>Math.max(m,map[x]??dl??0),0);
 const fmtList=a=>a.filter(Boolean).join(', ');
-const APPO=O('평소처럼 먹음','평소보다 많이 남김','몇 입만 먹음','평소와 달리 손으로 줘야 먹음','다가왔지만 먹지 않음|냄새만 맡고 돌아섬','밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음','~밥을 주지 않음|검사나 처치 때문에 금식한 경우 등','~확인하지 못함');
+const APPO=O('평소처럼 먹음','평소보다 많이 남김','몇 입만 먹음','평소와 달리 손으로 줘야 먹음','다가왔지만 먹지 않음|냄새만 맡고 돌아섬','밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음','~밥을 주지 않음|일부러 굶겼거나 검사·처치로 금식한 경우','~확인하지 못함');
 function APPSUM(L,c){
  if(A.app)L.push(isU(A.app)?['먹는 모습 미확인',0]:[{'평소처럼 먹음':'밥 평소처럼 먹음','평소보다 많이 남김':'밥 평소보다 많이 남김','몇 입만 먹음':'밥 몇 입만 먹음','평소와 달리 손으로 줘야 먹음':'손으로 줘야 먹음(평소와 다름)','다가왔지만 먹지 않음':'밥에 다가오지만 안 먹음','밥에 다가오지 않음':'밥에 다가오지 않음','평소와 달리 먹으려다 자꾸 흘리거나 뱉음':'먹으려다 자꾸 흘리거나 뱉음','밥을 주지 않음':'금식으로 밥을 주지 않음'}[A.app],{'평소처럼 먹음':0,'밥을 주지 않음':0,'평소보다 많이 남김':1,'평소와 달리 손으로 줘야 먹음':1}[A.app]??2]);
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'?2:A.a_s==='조금만 먹음'?1:0]);
  if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 음식·간식 먹은 날':'마지막으로 스스로 밥 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
 const POPLAB={eng:'기립 불가·반응 저하',dysp:'호흡곤란',open:'고양이 개구호흡',cy:'청색증'};
-const GUMO=O('분홍색','파랗거나 보라색','하얗거나 창백함','색소가 많아 구분하기 어려움|잇몸에 검은 색소가 많음','~확인하지 못함');
+const GUMO=O('분홍색|건강할 때의 잇몸 색','파랗거나 보라색','하얗거나 창백함','~확인하지 못함');
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임','약국에서 산 동물 기침약을 먹임'].some(x=>has('home',x));
 function ohItems(c,P){return [
   {id:'oh',t:'multi',q:'다른 병원에서 받은 것 중 해당하는 것이 있나요?',hint:'우리 병원에서 받은 진료와 약은 빼고 생각해 주세요.',req:1,o:O(OH1,OH2,OH3+'|최근 2주 안에 끊은 약 포함, 구충제·영양제 제외',OH4,'!해당 없음')},
@@ -301,7 +301,7 @@ const SECS=[
    '일어서지 못하거나 불러도 거의 반응하지 않음','~확인하지 못함')},
   {id:'faint',t:'one',q:'이번 증상이 생긴 뒤 쓰러지거나 잠깐 정신을 잃은 적이 있나요?',req:1,c:3,o:O('있음','없음','확인하지 못함')},
   {id:'faint_c',t:'multi',q:'쓰러지거나 정신을 잃었을 때 무엇을 하고 있었나요?',w:()=>A.faint==='있음',req:1,c:2,o:O('기침하는 중이나 직후','흥분하거나 운동하다가','쉬다가','!잘 모르겠음')},
-  {id:'gum',t:'one',q:'그때 혀나 잇몸은 어떤 색이었나요?',w:()=>A.faint==='있음'&&!sym(R4)&&!bAbn(),req:1,c:2,o:GUMO},
+  {id:'gum',t:'one',q:'그때 혀나 잇몸은 어떤 색이었나요?',hint:'보지 못했거나 색소 때문에 구분하기 어렵다면 모름을 눌러 주세요.',w:()=>A.faint==='있음'&&!sym(R4)&&!bAbn(),req:1,c:2,o:GUMO},
  ]}},
  {id:'breath3',step:3,t:'숨 쉬는 모습',w:()=>!sym(R4),items:()=>BREATH(false)},
  {id:'food',step:3,t:'식사와 물',items:()=>{const nf=A.a_s==='먹지 않음';return [
@@ -342,7 +342,7 @@ function BREATH(main){const c=sp()==='c';const ab=main?()=>true:bAbn;const L=[];
   {id:'b_now',t:'one',q:'지금은 어떤가요?',w:ab,req:1,o:O(BNOW,BSLOW,'지금은 평소처럼 숨을 쉼','~확인하지 못함')});
  if(main)L.push({id:'b_k',t:'multi',q:'숨을 쉴 때 어떤 모습이었나요?',req:1,o:O(BFAST,BHARD[0],BHARD[1],BHARD[2]+(c?'|엎드리거나 앉은 자세를 계속 유지함':'|앉거나 서 있는 자세를 계속 유지함'),c?BOPEN:BOPEN+'|시원한 곳에서 쉬거나 운동을 멈춘 뒤에도 계속됨','!잘 모르겠음','!확인하지 못함')});
  L.push({id:'b_rr',t:'one',q:'집에서 잠들었을 때 1분에 몇 번 숨을 쉬었나요?',w:ab,hint:'잠들었을 때 가장 최근에 잰 횟수를 골라 주세요. 가슴이 한 번 올라갔다 내려오면 1회입니다.'+(c?' 골골거릴 때는 빼 주세요.':''),c:2,o:RRO()},
-  {id:'gum',t:'one',q:A.faint==='있음'?'숨쉬기 힘들어 보이거나 쓰러졌을 때 혀나 잇몸은 어떤 색이었나요?':'숨 쉬는 모습이 달라졌을 때 혀나 잇몸은 어떤 색이었나요?',hint:A.faint==='있음'?'여러 번 봤다면 색이 가장 나빴을 때를 기준으로 골라 주세요.':undefined,w:ab,req:1,c:2,o:GUMO});
+  {id:'gum',t:'one',q:A.faint==='있음'?'숨쉬기 힘들어 보이거나 쓰러졌을 때 혀나 잇몸은 어떤 색이었나요?':'숨 쉬는 모습이 달라졌을 때 혀나 잇몸은 어떤 색이었나요?',hint:A.faint==='있음'?'여러 번 봤다면 색이 가장 나빴을 때를 기준으로 골라 주세요. 보지 못했거나 색소 때문에 구분하기 어렵다면 모름을 눌러 주세요.':'보지 못했거나 색소 때문에 구분하기 어렵다면 모름을 눌러 주세요.',w:ab,req:1,c:2,o:GUMO});
  return L}
 const STEPS=['아이 정보와 증상','지금 증상','지금 상태','이전 증상과 평소 관리','작성 내용 확인'];
 
@@ -410,7 +410,7 @@ function itHtml(q){const id=q.id,v=A[id];const full=v==='unk'||v==='b'||(typeof 
   const t=itH(id);h+=(t!=null||hr==='unk')?`<div class="calst ok"><span class="cst">✓ ${esc(itTxt(id))}</span><button type="button" class="clr" data-calclr="${id}">다시 선택</button></div>`:(typeof hr==='number'&&!ap?'<div class="calst wait">오전·오후도 골라 주세요</div>':ap&&hr==null?'<div class="calst wait">몇 시쯤인지도 골라 주세요</div>':'');h+='</div>'}
  if(v==='b')h+=`<div class="itm"><p>기억나는 날짜와 시간을 적어 주세요 <span style="color:var(--soft)">(선택)</span></p><textarea id="t-${id}__x" data-txt="${id}__x" placeholder="예: 12월 10일 저녁">${esc(A[id+'__x']||'')}</textarea></div>`;
  return h}
-function qHtml(q){const id=q.id;
+const INL=(q,s,o)=>{const n=q.inl;if(!n||K(s)!==n.k||!o)return '';const i=n.id;return `<div class="inlw${miss===i?' miss':''}" id="q-${i}" style="margin:-1px 0 4px 30px">${miss===i?'<span class="mt" style="margin:0 0 4px;display:inline-block">입력해 주세요</span>':''}<textarea id="t-${i}" data-txt="${i}" placeholder="${esc(n.ph||'')}" style="min-height:48px">${esc(A[i]||'')}</textarea></div>`};function qHtml(q){const id=q.id;if(q.inlOf)return '';
  if(q.t==='info')return `<div class="info">${q.html}</div>`;
  let hint=typeof q.hint==='function'?q.hint():q.hint;if(q.t==='cal'||q.t==='it')hint=hint?(q.hfirst?hint+'. 하루만 골라 주세요.':'하루만 골라 주세요. '+hint):'하루만 골라 주세요. 기억나는 범위에서 고르면 됩니다.';const tag=q.t==='multi'?'<span class="t">여러 개</span>':q.opt?'<span class="t">선택</span>':'';
  let h=`<div class="q${miss===id?' miss':''}" id="q-${id}"><p class="ql">${qtx(q.q,q.req,tag)}${miss===id?`<span class="mt">${q.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>${hint?`<p class="hint">${esc(hint)}</p>`:''}`;
@@ -418,7 +418,7 @@ function qHtml(q){const id=q.id;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
   if(q.c)h+=`<div class="os c${q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>';
-  else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
+  else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)+INL(q,s,on(s))).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
  else if(q.t==='cal'||q.t==='range')h+=calHtml(q);
  else if(q.t==='it')h+=itHtml(q);
  else if(q.t==='text'){const open=!q.opt||openF.has(id)||A[id];h+=open?(id==='name'?`<input type="text" id="t-name" data-txt="name" placeholder="${esc(q.ph)}" value="${esc(A.name||'')}">`:`<textarea id="t-${id}" data-txt="${id}" placeholder="${esc(q.ph||'')}">${esc(A[id]||'')}</textarea>`):`<button type="button" class="fold" data-open="${id}">＋ 적기</button>`}
