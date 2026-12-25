@@ -378,14 +378,14 @@ const SECS=[
  {id:'ear',step:2,nochip:1,t:'귀',w:()=>has('site','귀 안쪽(귓바퀴 안쪽)')||has('site','귀 끝 가장자리')||has('site','귀'),items:()=>[
   {id:'er',t:'multi',q:'귀에 이런 모습이 있나요?',req:1,o:O('머리를 자주 흔듦','귀에서 냄새나 분비물이 남','고개가 한쪽으로 기울어져 있음','귓바퀴가 풍선처럼 부풂',...(favDog()?[]:['전에 외이염으로 치료받은 적 있음']),'!해당 없음')},
  ]},
- {id:'favd',step:2,nochip:1,t:"Favrot's criteria (개 아토피 피부염)",w:favDog,items:()=>[
+ {id:'favd',step:2,nochip:1,t:'아토피 피부염 확인',w:favDog,items:()=>[
   {t:'info',html:"개 아토피 피부염 진단에 쓰는 <b>Favrot's criteria</b>를 확인합니다. 결과는 진료 때 함께 설명해 드립니다."},
   {id:'liv',t:'one',q:'주로 실내에서 생활하나요?',req:1,c:2,o:O('예','아니요')},
   {id:'st_r',t:'one',q:'스테로이드(먹는 약이나 주사)를 썼을 때 가려움은 어땠나요?',req:1,c:2,o:O('많이 좋아짐','조금 좋아짐','변화 없음','써 본 적 없음','~기억나지 않음')},
   {id:'yeast',t:'one',q:'귀나 피부의 말라세지아 감염으로 치료받은 적이 있나요?',hint:'갈색 귀지나 쿰쿰한 냄새로 귀 치료를 받은 경우를 포함합니다.',req:1,o:O(Y_M,'한 번 있었음','없음','~기억나지 않음')},
   {t:'info',html:esc(favEcho())},
  ]},
- {id:'favc',step:2,nochip:1,t:"Favrot's criteria (고양이 아토피 피부 증후군)",w:favCat,items:()=>[
+ {id:'favc',step:2,nochip:1,t:'아토피 피부 증후군 확인',w:favCat,items:()=>[
   {t:'info',html:"고양이 아토피 피부 증후군 진단에 쓰는 <b>Favrot's criteria</b>를 확인합니다. 일부는 진료 때 직접 보고 확인합니다."},
   {id:'c_pat',t:'multi',q:'이런 모습이 있나요?',req:1,o:O(CP_SYM,CP_MIL,CP_HN,CP_LIP,CP_NOD,'!해당 없음','!확인하지 못함')},
   {t:'info',html:esc(favEcho())},
