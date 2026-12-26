@@ -462,7 +462,7 @@ const INL=(q,s,o)=>{if(!q.inl||!o)return '';const n=[].concat(q.inl).find(x=>x.k
  const uo=(q.t==='one'||q.t==='multi')&&!q.keepU?((q.dop?q.dop():q.o)||[]).filter(s=>UNK.includes(K(s))):[];const ucal=['cal','range','it'].includes(q.t);const uon=ucal?isU(A[id]):uo.length?isU(A[id]):false;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
-  if(q.c)h+=`<div class="os c${q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>';
+  if(q.c)h+=`<div class="os c${q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>'+main.concat(ex).map(s=>INL(q,s,on(s)).replace('margin:-1px 0 6px 30px','margin:10px 0 4px')).join('');
   else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)+INL(q,s,on(s))).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
  else if(q.t==='cal'||q.t==='range')h+=calHtml(q);
  else if(q.t==='it')h+=itHtml(q);
