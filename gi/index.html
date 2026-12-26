@@ -82,7 +82,7 @@ textarea{min-height:76px;resize:vertical}
 .bdb{width:48px;height:48px;border:1.5px solid var(--line);border-radius:12px;background:#fff;display:grid;place-items:center;cursor:pointer;color:var(--ink);position:relative}
 .bdb input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
 .sexg{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:center}.sexg span{font-weight:700}
-.sexg .o{justify-content:center;text-align:center}.sexg .o .mk{display:none}.agm{margin-top:8px}.agm .o{justify-content:center;text-align:center;padding-left:4px;padding-right:4px}
+.sexg .o{justify-content:center;text-align:center}.sexg .o .mk{display:none}#mo.need{border-color:var(--brand);box-shadow:0 0 0 3px rgba(15,107,114,.18);background-color:#e3f1f1;font-weight:700}
 .adck{display:flex;align-items:center;gap:10px;margin:12px 0 0;padding:4px 0;border:0;background:none;font-size:15px;color:#6f8085;cursor:pointer;text-align:left}
 .adck small{font-size:13px;color:#98a6a9}.adck .bx{flex:none;width:22px;height:22px;border:2px solid #b9c7c9;border-radius:6px;display:grid;place-items:center;color:#fff;font-size:13px}
 .adck.on{color:var(--ink)}.adck.on .bx{background:var(--brand);border-color:var(--brand)}
@@ -518,10 +518,10 @@ const INL=(q,s,o)=>{if(!q.inl||!o)return '';const n=[].concat(q.inl).find(x=>x.k
 function kidHtml(s){const q=visQ(s);const box=(id,inner)=>`<div class="ks${miss===id?' miss':''}" id="q-${id}">${inner}</div>`;let h=`<div class="ch" style="margin:0 2px 8px"><span class="no">1</span><h2>아이 정보</h2></div><div class="kid">`;
  for(const x of q){const t=`<p class="ql">${esc(x.q)}${x.req?RQ:''}${x.id==='age'?' <span class="t" style="font-weight:500">대략이어도 됩니다</span>':''}${miss===x.id?`<span class="mt">${x.t==='text'?'입력해 주세요':'선택해 주세요'}</span>`:''}</p>`;
   if(x.id==='name')h+=box('name',t+`<input type="text" id="t-name" data-txt="name" placeholder="예: 콩이" value="${esc(A.name||'')}" autocomplete="off">`);
-  else if(x.id==='age'){const y=ageY();h+=box('age',t+`<div class="agerow"><select id="yr" aria-label="나이(살)"><option value="">선택</option>${Array.from({length:26},(_,n)=>`<option value="${n}"${String(A.yr)===String(n)?' selected':''}>${n}</option>`).join('')}</select> 살 <select id="mo" aria-label="개월"><option value="">0</option>${Array.from({length:11},(_,n)=>`<option value="${n+1}"${String(A.mo)===String(n+1)?' selected':''}>${n+1}</option>`).join('')}</select> 개월
+  else if(x.id==='age'){const y=ageY();h+=box('age',t+`<div class="agerow"><select id="yr" aria-label="나이(살)"><option value="">선택</option>${Array.from({length:26},(_,n)=>`<option value="${n}"${String(A.yr)===String(n)?' selected':''}>${n}</option>`).join('')}</select> 살 <select id="mo" aria-label="개월"${A.yr==='0'&&!+A.mo?' class="need"':''}><option value="">${A.yr==='0'?'선택':'0'}</option>${Array.from({length:11},(_,n)=>`<option value="${n+1}"${String(A.mo)===String(n+1)?' selected':''}>${n+1}</option>`).join('')}</select> 개월
    <label class="bdb" title="생일로 나이 계산"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" id="bd" aria-label="생일로 나이 계산" max="${T0.getFullYear()}-${String(T0.getMonth()+1).padStart(2,'0')}-${String(T0.getDate()).padStart(2,'0')}" value="${A.bd||''}"></label></div>`
    +(A.bd?`<p class="hint" style="margin:8px 0 0">생일 ${A.bd.replace(/-/g,'.')} 기준으로 계산했습니다.</p>`:'')
-   +(A.yr==='0'&&!+A.mo?`<p class="hint" style="margin:8px 0 0;color:var(--req)">개월 수를 골라 주세요.</p>`:'')+(A.yr==='0'&&!A._nt?`<div class="os c4 agm" role="group" aria-label="개월">${Array.from({length:11},(_,n)=>n+1).map(n=>`<button type="button" class="o r${+A.mo===n?' on':''}" aria-pressed="${+A.mo===n}" data-agm="${n}"><span class="tx"><b>${n}개월</b></span></button>`).join('')}</div>`:'')
+   
    +(ADOPT&&y!==null&&y>=1?`<button type="button" class="adck${A.adopt?' on':''}" data-adck="1" aria-pressed="${!!A.adopt}"><span class="bx">${A.adopt?'✓':''}</span>최근 몇 달 안에 데려온 아이예요 <small>(분양·입양·구조)</small></button>`:''))}
   else if(x.id==='sex'){const b=(v,l)=>`<button type="button" class="o r${A.sex===v.split('|')[0]&&A.neu===v.split('|')[1]?' on':''}" data-sex="${v}"><span class="tx"><b>${l}</b></span></button>`;
    h+=box('sex',t+`<div class="sexg"><span>수컷</span>${b('수컷|했어요','중성화했어요')}${b('수컷|안 했어요','안 했어요')}<span>암컷</span>${b('암컷|했어요','중성화했어요')}${b('암컷|안 했어요','안 했어요')}</div>`)}
@@ -565,7 +565,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(b.dataset.phx!=null){PH.splice(+b.dataset.phx,1);photos=PH.length;render(true);return}if(b.id==='again'){A={};step=0;openF=new Set();miss=null;zBack=false;t0=null;stT=[0,0,0,0,0,0];sub=null;photos=0;PH=[];flagT={};render();window.scrollTo(0,0);return}
  if(b.id==='cpRich'){copyRich(b);return}if(b.id==='cpPlain'){copyPlain(b);return}
  if(b.dataset.adck){A.adopt=!A.adopt;after();return}
- if(b.dataset.agm){A.yr='0';A.mo=b.dataset.agm;delete A.bd;after();return}
  if(b.dataset.sex){const [s,n]=b.dataset.sex.split('|');if(A.sex===s&&A.neu===n){delete A.sex;delete A.neu}else{A.sex=s;A.neu=n}after();return}
  if(b.dataset.open){openF.add(b.dataset.open);render(true);const t=document.getElementById('t-'+b.dataset.open);t&&t.focus();return}
  if(b.dataset.jump){jump(b.dataset.jump);return}
@@ -591,7 +590,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.txt){touch();A[t.dataset.txt]=t.value.trim()||undefined;const nb=document.getElementById('next');if(nb)nb.classList.toggle('off',!!firstMiss(step+1))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.id==='yr'||t.id==='mo'){const yE=document.getElementById('yr');if(t.id==='mo'&&t.value&&yE.value==='')yE.value='0';A.yr=yE.value;A.mo=document.getElementById('mo').value;delete A.bd;if(A.yr==='0')delete A._a1;after()}
+ if(t.id==='yr'||t.id==='mo'){const yE=document.getElementById('yr');if(t.id==='mo'&&t.value&&yE.value==='')yE.value='0';A.yr=yE.value;A.mo=document.getElementById('mo').value;delete A.bd;if(A.yr==='0')delete A._a1;after();if(t.id==='yr'&&A.yr==='0'&&!+A.mo){const m=document.getElementById('mo');if(m&&m.offsetParent){m.focus({preventScroll:true});try{m.showPicker()}catch(e){}}}}
  if(t.id==='bd'&&t.value){const b=new Date(t.value+'T00:00');let m=(T0.getFullYear()-b.getFullYear())*12+(T0.getMonth()-b.getMonth());if(T0.getDate()<b.getDate())m--;m=Math.max(0,m);A.bd=t.value;A.yr=String(Math.min(25,Math.floor(m/12)));A.mo=String(m%12||'');after()}
  if(t.id==='pic'){addPh([...t.files]);t.value=''}});function shrink(f,mx,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const r=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*r),h=Math.round(im.naturalHeight*r),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}async function addPh(fs){fs=fs.slice(0,PHMAX-PH.length);if(!fs.length)return;phBusy=1;render(true);for(const f of fs){try{const d=await shrink(f,1600,.8),t=await shrink(f,160,.7);PH.push({d:d.split(',')[1],t})}catch(e){}}phBusy=0;photos=PH.length;render(true)}
 function findQ(id){if(id.endsWith('_tod'))return {o:TOD.map(([a,b])=>a+'|'+b)};if(id==='age')return {id:'age',t:'age'};let f=null;for(const s of SECS)for(const q of flat(s.items()))if(q.id===id){if(secVis(s)&&(!q.w||q.w()))return q;if(!f)f=q}return f}
