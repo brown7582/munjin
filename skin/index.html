@@ -152,7 +152,7 @@ const dTxt=v=>typeof v==='number'?mdc(v):v==='unk'?'날짜 기억나지 않음':
 const TOD=[['새벽','0–6시'],['오전','6–12시'],['오후','12–18시'],['저녁·밤','18–24시']];
 
 /* ================= 상태 ================= */
-const UL={hist0:'처음인지',same:'전과 같은지',ltx:'마지막 치료',season_s:'심해지는 계절',pvas:'가려움 정도',site:'증상 부위',lk:'피부 모습',lk_n:'병변 범위',nsa:'가렵지 않은 털 빠짐',first:'처음 모습',er:'귀',on_age:'처음 시작 나이',liv:'지내는 곳',st_r:'스테로이드 반응',yeast:'말라세지아',c_pat:'고양이 피부 모습',season:'심해지는 때',dur:'시작한 지',tl:'경과',trg:'최근 계기',fp:'심장사상충 예방',fp_n:'예방약 이름',ctc:'같이 사는 동물·가족',wat:'물 마시는 양',bath:'목욕',shp:'약용 샴푸',shp_f:'약용 샴푸 빈도',shp_e:'약용 샴푸 효과',mst:'보습제',ec:'귀 세정',ec_h:'귀 세정 방법',fd:'지금 먹는 것',fd_d:'사료 먹인 기간',tr:'간식',dt:'처방식',dt_s:'처방식 기간 간식',dt_r:'처방식 반응',rx:'피부약 사용',rx_how:'쓴 방법',rx_po:'먹는 약',rx_inj:'주사',rx_tp:'바르는 약',rx_e_st:'스테로이드 효과',rx_e_jk:'아포퀠·젠레리아 효과',rx_e_cp:'사이토포인트 효과',rx_e_cs:'아토피카 효과',rx_e_x:'그 밖의 약 효과',rx_last:'마지막 피부약',rx_adv:'약 이상 반응',uk_p:'모르는 약 뒤 다음다뇨',uk_d:'모르는 주사 지속',rx_now:'지금 쓰는 약',st_last:'마지막 스테로이드'};
+const UL={bath_g:'목욕 장소',hist0:'처음인지',same:'전과 같은지',ltx:'마지막 치료',season_s:'심해지는 계절',pvas:'가려움 정도',site:'증상 부위',lk:'피부 모습',lk_n:'병변 범위',nsa:'가렵지 않은 털 빠짐',first:'처음 모습',er:'귀',on_age:'처음 시작 나이',liv:'지내는 곳',st_r:'스테로이드 반응',yeast:'말라세지아',c_pat:'고양이 피부 모습',season:'심해지는 때',dur:'시작한 지',tl:'경과',trg:'최근 계기',fp:'심장사상충 예방',fp_n:'예방약 이름',ctc:'같이 사는 동물·가족',wat:'물 마시는 양',bath:'목욕',shp:'약용 샴푸',shp_f:'약용 샴푸 빈도',shp_e:'약용 샴푸 효과',mst:'보습제',ec:'귀 세정',ec_h:'귀 세정 방법',fd:'지금 먹는 것',fd_d:'사료 먹인 기간',tr:'간식',dt:'처방식',dt_s:'처방식 기간 간식',dt_r:'처방식 반응',rx:'피부약 사용',rx_how:'쓴 방법',rx_po:'먹는 약',rx_inj:'주사',rx_tp:'바르는 약',rx_e_st:'스테로이드 효과',rx_e_jk:'아포퀠·젠레리아 효과',rx_e_cp:'사이토포인트 효과',rx_e_cs:'아토피카 효과',rx_e_x:'그 밖의 약 효과',rx_last:'마지막 피부약',rx_adv:'약 이상 반응',uk_p:'모르는 약 뒤 다음다뇨',uk_d:'모르는 주사 지속',rx_now:'지금 쓰는 약',st_last:'마지막 스테로이드'};
 const UNK=['잘 모르겠음','확인하지 못함','기억나지 않음'];
 const CORE=['pvas','site','lk','rx'];
 let A={},step=0,openF=new Set(),miss=null,zBack=false,t0=null,stT=[0,0,0,0,0,0],stS=Date.now(),sub=null,photos=0,PH=[],phBusy=0,flagT={};const PHMAX=10;
@@ -332,7 +332,7 @@ function ohOrd(it,mid){const g=q=>{const i=q.id||'';return i==='oh'?0:/^(rec|cat
 const AP_N='평소와 비슷함',AP_M='평소보다 많이 먹음',AP_H='평소의 절반쯤',AP_Q='평소의 1/4 이하',AP_I='관심은 보이지만 거의 먹지 않음',AP_X='관심이 없고 전혀 먹지 않음';
 const APPO=O(AP_N,AP_M,AP_H,AP_Q,AP_I+'|다가와 냄새만 맡거나, 먹으려다 흘리거나 뱉음',AP_X+'|밥그릇에 다가오지도 않음');
 const APPQ='마지막 식사 때 먹은 양은 평소와 비교해 어땠나요?';
-const APPH='일부러 밥을 주지 않았다면 그 전 식사를, 자율 급식이라면 최근 하루를 기준으로 골라 주세요.';
+const APPH='간식은 빼고 사료(주식)를 먹은 양으로 골라 주세요. 일부러 밥을 주지 않았다면 그 전 식사를, 자율 급식이라면 최근 하루를 기준으로 합니다.';
 const fastY=()=>!!A.fast&&A.fast!=='없음'&&!isU(A.fast);
 const FASTQ=()=>({id:'fast',t:'one',q:'그 뒤로 일부러 밥을 주지 않은 적이 있나요?',req:1,c:2,o:O('없음','반나절쯤','하루쯤','하루 넘게')});
 const ASO=O('평소처럼 먹음','조금만 먹음','먹지 않음','먹으려 하지만 씹거나 삼키기 힘들어함','주지 않음','~확인하지 못함');
@@ -437,7 +437,7 @@ const SECS=[
   ...['fv_c1','fv_c2','fv_c3','fv_c4','fv_c5','fv_c6','fv_c7','fv_c8'].map(fvRow),
  ]},
  {id:'course',step:2,nochip:1,t:'경과',items:()=>[
-  {id:'season',t:'one',q:'해마다 특히 심해지는 계절이 있나요?',w:recur,req:1,inl:{k:'있음',id:'season_s',o:O('봄','여름','가을','겨울')},o:O('있음','일 년 내내 비슷함','~잘 모르겠음')},
+  {id:'season',t:'one',q:'해마다 특히 심해지는 계절이 있나요?',w:recur,req:1,inl:{k:'있음',id:'season_s',o:O('봄','여름','가을','겨울')},o:O('있음','없음|일 년 내내 비슷함','~잘 모르겠음')},
   {id:'season_s',t:'multi',inlOf:'season',q:'심해지는 계절',w:()=>A.season==='있음',req:1,o:O('봄','여름','가을','겨울')},
   {id:'tl',t:'text',q:'피부 증상의 경과를 적어 주세요',hint:A.pvas&&!isU(A.pvas)?'지금 상태: 〔가려움 '+pvDesc(+A.pvas)+'〕':undefined,opt:1,max:300,ph:recur()?'예: 2년 전 봄에 처음 시작. 약을 먹으면 좋아지고, 끊으면 2–3주 뒤 다시 심해짐':'예: 한 달쯤 전부터 발을 핥기 시작했고, 2주 전부터 배가 붉어짐'},
  ]},
@@ -451,7 +451,7 @@ const SECS=[
   {id:'wat',t:'one',q:'물 마시는 양은 평소와 비교해 어떤가요?',req:1,c:3,o:O('평소와 비슷함','증가','감소','~확인하지 못함')},
  ]},
  {id:'care',step:3,t:'집에서 하는 관리',items:()=>[
-  {id:'bath',t:'one',q:'목욕은 얼마나 자주 하나요?',req:1,c:3,o:O('1주에 1번 이상','2–4주에 1번','한 달보다 드물게')},
+  {id:'bath',t:'one',q:'목욕은 얼마나 자주 하나요?',req:1,inl:['1주에 1번 이상','2–4주에 1번','한 달보다 드물게'].map(k=>({k,id:'bath_g',o:O('미용실에서만 함')})),o:O('1주에 1번 이상','2–4주에 1번','한 달보다 드물게','목욕시키기 어려움|싫어하거나 사나워서')},{id:'bath_g',t:'multi',inlOf:'bath',q:'목욕 장소',opt:1,w:()=>!!A.bath&&A.bath!=='목욕시키기 어려움',o:O('미용실에서만 함')},
   {id:'shp',t:'one',q:'약용 샴푸를 쓰나요?',req:1,c:3,o:O('지금 쓰고 있음','예전에 써 봄','써 본 적 없음')},
   {id:'shp_f',t:'one',q:'약용 샴푸는 얼마나 자주 쓰나요?',w:()=>A.shp==='지금 쓰고 있음',req:1,c:2,o:O('1주에 2번 이상','1주에 1번','2주에 1번','그보다 드물게')},
   {id:'shp_e',t:'one',q:'약용 샴푸를 쓰는 동안 증상은 어땠나요?',w:()=>['지금 쓰고 있음','예전에 써 봄'].includes(A.shp),req:1,c:2,o:O(...RXEF)},
@@ -483,7 +483,7 @@ const SECS=[
   {id:'rx_inj',t:'multi',q:'주사는 어떤 것이었나요?',w:()=>has('rx_how','주사'),req:1,inl:{k:'그 밖의 주사',id:'rx_oi',ph:'주사 이름을 아는 만큼 적어 주세요'},o:O('스테로이드 주사|덱사메타손 등',...(c?[]:['사이토포인트|한 달쯤 가는 가려움 주사']),'알레르기 면역치료 주사|몇 달 이상 맞는 주사','그 밖의 주사','~어떤 주사인지 모름')},
   {id:'rx_oi',t:'text',inlOf:'rx_inj',q:'그 밖의 주사',w:()=>has('rx_inj','그 밖의 주사'),req:1},
   {id:'rx_tp',t:'multi',q:'바르는 약은 어디서 받은 것이었나요?',w:()=>has('rx_how','바르는 약·스프레이'),req:1,o:O('동물병원에서 받은 약','사람 연고|약국이나 집에 있던 것','~어디서 받은 약인지 모름')},
-  {id:'uk_p',t:'one',q:'이름 모르는 약을 쓴 뒤 며칠 동안 물을 많이 마시거나 소변·식욕이 늘었나요?',hint:'스테로이드인지 가늠하는 데 도움이 됩니다.',w:()=>ks.includes('uk'),req:1,c:3,o:O('늘었음','그렇지 않음','~기억나지 않음')},
+  {id:'uk_p',t:'one',q:'이름 모르는 약을 쓴 뒤 며칠 동안 물을 많이 마시거나 소변·식욕이 늘어난 적이 있나요?',hint:'스테로이드인지 가늠하는 데 도움이 됩니다.',w:()=>ks.includes('uk'),req:1,c:3,o:O('있음','없음','~기억나지 않음')},
   {id:'uk_d',t:'one',q:'이름 모르는 주사의 효과는 얼마나 갔나요?',w:()=>has('rx_inj','어떤 주사인지 모름'),req:1,c:2,o:O('며칠에서 2주','한 달쯤','효과 없었음','~기억나지 않음')},
   effQ('rx_e_st',['스테로이드'],()=>stUsed()&&!skipSt),
   effQ('rx_e_jk',grp('',['ap','zr']),()=>ks.includes('ap')||ks.includes('zr')),
@@ -493,7 +493,7 @@ const SECS=[
   {id:'rx_now',t:'multi',q:'지금도 쓰고 있는 약을 골라 주세요',w:()=>sel.length>0,req:1,c:2,o:O(...sel.map(x=>x[1]),'!지금은 쓰지 않음')},
   {id:'st_last',t:'one',q:'스테로이드를 마지막으로 쓴 때는 언제인가요?',w:()=>stUsed()&&!has('rx_now','스테로이드(먹는 약)')&&!has('rx_now','스테로이드 주사'),req:1,c:2,o:O('2주 이내','2주–1개월 전','1–3개월 전','3개월보다 더 전','~기억나지 않음')},
   {id:'rx_last',t:'one',q:'피부약을 마지막으로 쓴 때는 언제인가요?',w:()=>sel.length>0&&!stUsed()&&has('rx_now','지금은 쓰지 않음'),req:1,c:2,o:O('1주 이내','1–4주 전','1개월보다 더 전','~기억나지 않음')},
-  {id:'rx_adv',t:'one',q:'약을 쓰고 이상 반응이 있었던 적이 있나요?',w:()=>sel.length>0,req:1,inl:{k:'있음',id:'rx_adv_x',ph:'어떤 약을 쓰고 어떤 반응이 있었는지 적어 주세요. 예: 스테로이드를 먹고 물을 많이 마심'},o:O('없음','있음')},
+  {id:'rx_adv',t:'one',q:'약을 쓰고 이상 반응이 있었던 적이 있나요?',w:()=>sel.length>0,req:1,inl:{k:'있음',id:'rx_adv_x',ph:'어떤 약을 쓰고 어떤 반응이 있었는지 적어 주세요. 예: 스테로이드를 먹고 물을 많이 마심'},o:O('있음','없음')},
   {id:'rx_adv_x',t:'text',inlOf:'rx_adv',q:'이상 반응',w:()=>A.rx_adv==='있음',req:1},
   {id:'rx_x',t:'text',q:'약 이름이나 쓴 기간을 아는 만큼 적어 주세요',w:()=>sel.length>0,opt:1,max:300,ph:'예: 아포퀠 하루 두 번 2주 뒤 하루 한 번, 사이토포인트 한 달 간격 3번'},
  ]}},
@@ -525,7 +525,7 @@ function flags(){const W=[],S=[],O2=[],C=[];
  if(has('ctc','가족 피부에 붉은 반점이나 가려움이 생김'))C.push('가족 피부 병변 — 옴·피부사상균 등 사람에게 옮는 원인 확인');
  if(itchY()&&['쓰지 않음','가끔 씀'].includes(A.fp))C.push('심장사상충 예방(외부기생충 포함 여부 확인)이 꾸준하지 않음 + 가려움');
  if(A.st_last==='2주 이내'||has('rx_now','스테로이드(먹는 약)')||has('rx_now','스테로이드 주사'))C.push('최근 2주 안 스테로이드 사용 — 검사 해석 때 고려');
- if(A.uk_p==='늘었음')C.push('이름 모르는 약 뒤 다음·다뇨 — 스테로이드 가능성');
+ if(A.uk_p==='있음')C.push('이름 모르는 약 뒤 다음·다뇨 — 스테로이드 가능성');
  if(A.dt==='8주 이상 먹임'&&A.dt_s==='간식도 줌')C.push('처방식 8주 이상이지만 간식도 줌 — 식이 시험으로 보기 어려움');
  if(favDog()&&A.st_r==='써 본 적 없음'&&stUsed())C.push('스테로이드를 써 본 적 없다고 했지만 약 목록에는 스테로이드 있음');
  if(has('er','고개가 한쪽으로 기울어져 있음'))C.push('고개 기울어짐 — 중이·내이 확인');
@@ -705,7 +705,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
  {const L=[];
   if(A.fv_on&&!recur())L.push([`처음 시작 나이: 보호자가 '${A.fv_on}'${A.fv_on==='3세 이전'?'으로':'로'} 수정함 (지금 나이 기준과 다름)`,1]);
   if(A.on_age)L.push(isU(A.on_age)?['처음 시작 나이 미확인',0]:[`처음 시작: ${A.on_age}`,A.on_age==='3세 이전'?1:0]);
-  if(A.season)L.push(isU(A.season)||A.season==='잘 모르겠음'?['계절성 미확인',0]:A.season==='일 년 내내 비슷함'?['계절 차이 없음',0]:[`심해지는 계절: ${(A.season_s||[]).join(', ')}`,1]);
+  if(A.season)L.push(isU(A.season)||A.season==='잘 모르겠음'?['계절성 미확인',0]:A.season==='없음'?['계절 차이 없음',0]:[`심해지는 계절: ${(A.season_s||[]).join(', ')}`,1]);
   if(A.dur)L.push(isU(A.dur)?['시작 시기 미확인',0]:[`시작: ${A.dur}`,0]);
   if(A.trg)L.push(has('trg','해당 없음')?['최근 계기 없음',0]:[`최근 계기: ${A.trg.join(', ')}`,has('trg','새로 먹기 시작한 약이 있음')||has('trg','미용이나 목욕 후 1–2일 안에 생김')?2:1]);
   if(A.tl)L.push([`"${A.tl}"`,0]);
@@ -721,7 +721,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   add('생활',L)}
  /* 집 관리 */
  {const L=[];
-  if(A.bath)L.push([`목욕 ${A.bath}`,0]);
+  if(A.bath)L.push([A.bath==='목욕시키기 어려움'?'목욕시키기 어려움':`목욕 ${A.bath}${has('bath_g','미용실에서만 함')?' · 미용실에서만':''}`,0]);
   if(A.shp)L.push(A.shp==='써 본 적 없음'?['약용 샴푸 써 본 적 없음',0]:[`약용 샴푸 ${A.shp==='지금 쓰고 있음'?'지금 사용':'예전에 사용'}${A.shp_f?'('+A.shp_f+')':''}${A.shp_e?' → '+(isU(A.shp_e)?'효과 미확인':A.shp_e):''}${A.shp_n?' · "'+A.shp_n+'"':''}`,A.shp==='지금 쓰고 있음'?1:0]);
   if(A.mst)L.push([A.mst==='쓰지 않음'?'보습제 쓰지 않음':`보습제 ${A.mst}${A.mst_n?' · "'+A.mst_n+'"':''}`,0]);
   if(A.ec)L.push([`귀 세정 ${A.ec}${A.ec_h?' · '+A.ec_h.join(', '):''}`,has('ec_h','면봉으로 귓속까지 닦음')?2:0]);
@@ -740,7 +740,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   {const o=sel.filter(x=>!RXG[x[0]]);if(o.length){const e=A.rx_e_x;const nm=o.map(([k,n])=>k==='ot'?n+([A.rx_ox,A.rx_oi].filter(Boolean).map(x=>`("${x}")`).join('')):n).join(', ');const now=o.filter(x=>has('rx_now',x[1])).map(x=>x[1]);
    L.push([`${nm}: ${e?(isU(e)?'효과 미확인':e):'-'}${o.length>1?' (함께 답함)':''}${now.length?' · 지금 사용 중: '+now.join(', '):''}`,now.length?1:0])}}
   sel.filter(x=>RXG[x[0]]).forEach(([k,n])=>{const e=rxE(k);const nm=k==='ot'?n+([A.rx_ox,A.rx_oi].filter(Boolean).map(x=>`("${x}")`).join('')):n;const now=has('rx_now',n);L.push([`${nm}: ${e?(isU(e)?'효과 미확인':e):'-'}${now?' · 지금 사용 중':''}`,now||e==='좋아졌다가 끊으니 다시 생김'?1:0])});
-  if(A.uk_p||A.uk_d)L.push([`이름 모르는 약 단서: ${A.uk_p?'다음다뇨 '+(isU(A.uk_p)?'미확인':A.uk_p):''}${A.uk_d?' · 주사 효과 '+(isU(A.uk_d)?'미확인':A.uk_d):''}`,A.uk_p==='늘었음'||A.uk_d==='며칠에서 2주'?1:0]);
+  if(A.uk_p||A.uk_d)L.push([`이름 모르는 약 단서: ${A.uk_p?'다음다뇨 '+(isU(A.uk_p)?'미확인':A.uk_p):''}${A.uk_d?' · 주사 효과 '+(isU(A.uk_d)?'미확인':A.uk_d):''}`,A.uk_p==='있음'||A.uk_d==='며칠에서 2주'?1:0]);
   if(A.rx_now&&has('rx_now','지금은 쓰지 않음'))L.push(['지금 쓰는 피부약 없음',0]);
   if(A.st_last)L.push(isU(A.st_last)?['마지막 스테로이드 시기 미확인',0]:[`마지막 스테로이드: ${A.st_last}`,A.st_last==='2주 이내'?2:0]);
   if(A.rx_last)L.push(isU(A.rx_last)?['마지막 피부약 시기 미확인',0]:[`마지막 피부약: ${A.rx_last}`,A.rx_last==='1주 이내'?1:0]);

@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="안내받은 평가">
+<meta name="theme-color" content="#0f6b6f">
+<title>안내받은 평가 - 브라운동물병원</title>
+<style>
+:root{--pri:#0f6b6f;--ink:#1d2b2e;--mute:#5f6f72;--line:#dfe6e7;--bg:#f2f5f5}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:640px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 40px}
+.hosp{color:var(--pri);font-weight:700;font-size:15px;margin:0 2px 4px}
+h1{font-size:26px;margin:0 2px 6px}
+.lead{color:var(--mute);font-size:15px;line-height:1.6;margin:0 2px 20px}
+.list{display:grid;gap:12px}
+.f{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:18px 18px;font:inherit;color:inherit;cursor:pointer}
+.f:active{border-color:var(--pri);background:#e9f3f3}
+.f .tx{flex:1}.f b{display:block;font-size:19px}.f .r{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
+.f span{display:block;font-size:14px;color:var(--mute);margin-top:4px}.f i{font-style:normal;font-size:24px;color:var(--pri)}
+.note{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.6}
+.lock{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:22px;font-size:16px;line-height:1.7}
+.pv{background:#334047;color:#fff;font-size:13px;text-align:center;padding:7px 10px}
+.ld{color:var(--mute);font-size:15px;padding:30px 4px}
+</style>
+</head>
+<body>
+<div id="pv"></div>
+<main id="app"><p class="ld">불러오는 중…</p></main>
+<script>
+(()=>{
+const VER='202612261421',CHK='WcDvs1CkaIgU+dyqyXzKmgtXxY/MumxgS6ttxpOQu/c9m0NA',MENU=[{"id": "pain", "t": "관절 통증 평가", "r": "CBPI · CSOM", "s": "관절 통증 치료 전후 비교 · 개 CBPI, 고양이 CSOM"}, {"id": "qol", "t": "삶의 질 평가", "r": "HHHHHMM 기반", "s": "노령·만성질환 아이의 삶의 질 · Villalobos 척도 기반"}, {"id": "cog", "t": "인지기능 평가", "r": "CADES", "s": "노령견 인지기능 변화 · CADES"}],INLINE={},PREVKEY='';
+const app=document.getElementById('app');
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64(s)};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+let ck=null;
+async function keyOf(s){return crypto.subtle.importKey('raw',b64u(s),{name:'AES-GCM'},false,['decrypt'])}
+async function dec(blob){const a=b64(blob);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},ck,a.slice(12));return new TextDecoder().decode(pt)}
+function lock(){app.innerHTML='<p class="hosp">브라운동물병원</p><div class="lock">병원 진료실 아이패드에서만 열 수 있는 페이지입니다.<br>증상별 문진표는 병원에서 안내한 QR 코드로 들어가 주세요.</div>'}
+function menu(){
+ app.innerHTML='<p class="hosp">브라운동물병원</p><h1>안내받은 평가</h1><p class="lead">진료 중에 안내한 평가를 골라 보호자에게 건네 주세요.</p><div class="list">'+
+  MENU.map(m=>`<button class="f" type="button" data-id="${m.id}"><div class="tx"><b>${m.t}<span class="r" style="display:inline">${m.r}</span></b><span>${m.s}</span></div><i>›</i></button>`).join('')+
+  '</div><p class="note">작성이 끝나면 직원용 요약 아래 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
+ app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.id)));
+}
+async function openForm(id){
+ app.innerHTML='<p class="ld">불러오는 중…</p>';
+ try{
+  const blob=INLINE[id]||(await (await fetch(id+'.enc?v='+VER,{cache:'no-cache'})).text()).trim();
+  const html=await dec(blob);
+  document.open();document.write(html);document.close();
+ }catch(e){app.innerHTML='<div class="lock">평가를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</div>';setTimeout(menu,2500)}
+}
+addEventListener('hashchange',()=>location.reload());
+(async()=>{
+ if(PREVKEY)document.getElementById('pv').innerHTML='<div class="pv">미리보기 · 병원 시트로 전송되지 않습니다</div>';
+ let k=(location.hash||'').replace(/^#(k=)?/,'');
+ if(k)ls.set('mjk',k);else k=PREVKEY||ls.get('mjk')||'';
+ if(!k||!window.crypto||!crypto.subtle)return lock();
+ try{ck=await keyOf(k);if(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(CHK).slice(0,12)},ck,b64(CHK).slice(12)))!=='brown-ok')throw 0}
+ catch(e){ls.del('mjk');return lock()}
+ menu();
+})();
+})();
+</script>
+</body>
+</html>
