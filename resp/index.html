@@ -25,7 +25,7 @@ html,body{overscroll-behavior-y:none}
 .q{padding-top:18px}
 a.hosp{text-decoration:none;display:inline-block}a.hosp.off{pointer-events:none}
 .nw{white-space:nowrap}
-</style>
+.done.bad{border:2px solid #b3261e;background:#fdf3f1;border-radius:14px;padding:16px}.foot:empty{display:none}#foot:empty{display:none}.done.bad h2{color:#b3261e}.done.wait h2{color:var(--mute)}.rst{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:#e3f1f1;font-size:15px;line-height:1.45}.rst button{flex:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:14px;color:var(--brand);text-decoration:underline;text-underline-offset:3px;cursor:pointer}</style>
 </head>
 <body>
 <style>
@@ -42,7 +42,7 @@ main{max-width:560px;margin:auto;padding:16px 14px 140px}
 .lead{font-size:15px;color:var(--mute);margin:2px 4px 14px;line-height:1.6}.lead .rq{color:var(--req);font-weight:800}
 .amb{border-radius:14px;padding:12px 14px;margin:0 0 12px;background:var(--ambersoft);border:1.5px solid #e2b766;font-size:15px}.amb b{color:var(--amber)}
 </style>
-<div class="proto">시험 운영 · 제출하면 직원용 차트 요약이 보입니다</div>
+<!--proto-->
 <div class="top"><div class="in"><a class="hosp" id="hosp" href="../">브라운동물병원</a><div class="row"><h1>호흡기 증상 문진표</h1><span class="st" id="stp"></span></div><div class="steps" id="steps"></div></div></div>
 <main id="main"></main>
 
@@ -184,6 +184,7 @@ const BX=['평소와 비슷함','잘 모르겠음','확인하지 못함'];
 const BKS={'쉬거나 잘 때도 숨이 빠름':'쉬거나 잘 때도 빠름','숨을 쉴 때마다 배에 힘을 줌':'숨쉴 때마다 배에 힘줌','목을 앞으로 뻗거나 앞다리를 벌리고 숨을 쉼':'목 뻗고 앞다리 벌리고 숨쉼','숨쉬기 힘들어 편하게 눕지 못함':'숨쉬기 힘들어 편히 눕지 못함','입을 벌리고 숨을 쉼':'입 벌리고 숨쉼'};
 const bAbn=()=>Array.isArray(A.b_k)&&A.b_k.some(x=>!BX.includes(x));
 const bNow=()=>A.b_now===BNOW;
+const lead2=n=>lead(n).replace('쉽게 지침이 시작된 뒤','쉽게 지치기 시작한 뒤');
 const hard=()=>BHARD.some(x=>has('b_k',x));
 const catOpen=()=>sp()==='c'&&has('b_k',BOPEN);
 const nasalSeen=()=>['맑고 투명함','희거나 뿌옇게 보임','누렇거나 초록빛을 띰','콧물에 피가 조금 섞임','코피가 남'].some(x=>has('n_c',x));
@@ -204,7 +205,8 @@ const rg=(v,tod)=>{if(!v)return '';if(v.s==='unk')return '날짜 미확인';if(v
 const SEXS=()=>A.sex==='수컷'?(A.neu==='했어요'?'CM':'M'):A.sex==='암컷'?(A.neu==='했어요'?'SF':'F'):'';
 const AGES=()=>{if(A.yr==null||A.yr==='')return '';const y=+A.yr,m=+A.mo||0;return y?`${y}y${m?' '+m+'mo':''}`:(m?`${m}mo`:'')};
 const BASIC=()=>[A.name,A.sp,AGES(),SEXS()].filter(Boolean).join(' ');
-const MEDS=()=>[...(A.m_inj||[]),...(A.m_or||[]).filter(x=>x!=='먹는 약은 없음')].map(x=>x==='이름을 모르는 약이 있음'?'이름 모르는 약':x==='심장약·이뇨제'?'심장약 또는 이뇨제':x);
+const INJS=()=>(A.m_inj||[]).filter(x=>x!=='주사는 없음');
+const MEDS=()=>[...INJS(),...(A.m_or||[]).filter(x=>x!=='먹는 약은 없음')].map(x=>x==='이름을 모르는 약이 있음'?'이름 모르는 약':x==='심장약·이뇨제'?'심장약 또는 이뇨제':x);
 const LVM=(arr,map,dl)=>arr.reduce((m,x)=>Math.max(m,map[x]??dl??0),0);
 const fmtList=a=>a.filter(Boolean).join(', ');
 const PD=k=>dOf(k).getDate()+'일';
@@ -225,21 +227,29 @@ function APPSUM(L,c){
  if(A.fast&&A.fast!=='없음')L.push(isU(A.fast)?['이후 금식 여부 미확인',0]:[`이후 일부러 금식: ${A.fast}`,1]);
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','먹으려 하지만 씹거나 삼키기 힘들어함':'간식도 씹거나 삼키기 힘들어함','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'||A.a_s==='먹으려 하지만 씹거나 삼키기 힘들어함'?2:A.a_s==='조금만 먹음'?1:0]);
  if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 사료·간식 먹은 날':'마지막으로 스스로 사료 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
-const POPLAB={eng:'기립 불가·반응 저하',dysp:'호흡곤란',open:'고양이 개구호흡',cy:'청색증'};
-const GUMO=O('분홍색|건강할 때의 잇몸 색','옅은 분홍색|평소보다 창백함','하얀색','보라색|파랗게 보이기도 함');
+const POPLAB={eng:'기립 불가·반응 저하',dysp:'호흡곤란',open:'고양이 개구호흡',cy:'청색증',pale:'창백 + 활력 저하'};
+const GUMO=O('분홍색|건강할 때의 잇몸 색','옅은 분홍색|평소보다 창백함','하얀색','보라색|파랗게 보이기도 함','~확인하지 못함');
+function midPrio(){const m=[];const P=popKeys();
+ if(A.gum==='하얀색'&&!P.includes('pale'))m.push(['잇몸·혀 하얀색(빈혈 의심)']);
+ if(A.gum==='옅은 분홍색'&&engBad())m.push(['잇몸·혀 창백 + 활력 저하']);
+ if(A.faint==='있음')m.push(['쓰러짐']);
+ if(has('c_o','피가 묻거나 섞여 나옴'))m.push(['기침에 피가 섞임']);
+ if((hard()||catOpen())&&isU(A.b_now))m.push(['집에서 숨쉬기 힘들어 보임(지금 상태 미확인)']);
+ else if(A.b_now===BSLOW)m.push(['지금도 숨이 빠름']);
+ return m}
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임','약국에서 산 동물 기침약을 먹임'].some(x=>has('home',x));
 function ohItems(c,P){return [
   {id:'oh',t:'multi',q:P.q||'다른 병원 진료와 관련해 해당하는 것이 있나요?',hint:'우리 병원에서 받은 진료·약·검사는 빼고 골라 주세요.',req:1,o:P.opts||O(OH1,OH2+'|지금 관리 중이거나 예전에 진단받은 질환',OH3+'|최근 2주 안에 중단한 약 포함, 구충제·영양제 제외',OH4,'!해당 없음')},
   {id:'ov_d',t:'cal',q:'그 병원에서 마지막으로 진료받은 날은 언제인가요?',w:ovY,req:1},
   {id:'ov_t',t:'multi',q:'그 병원에서 어떤 진료를 받았나요?',w:ovY,req:1,c:2,o:P.ovt},
   {id:'ov_r',t:'one',q:'치료를 받은 뒤 어떻게 달라졌나요?',hint:A.ov_t&&A.ov_t.length&&!isU(A.ov_t)?'받은 진료: 〔'+A.ov_t.join(', ')+'〕':undefined,w:()=>ovY()&&P.ovtx.some(x=>has('ov_t',x)),req:1,c:2,o:O('좋아짐','잠시 좋아졌다가 다시 나빠짐','변화 없음','더 나빠짐','아직 판단하기 어려움')},
-  {id:'ov_m',t:'cal',q:'처방받은 약을 마지막으로 먹인 날은 언제인가요?',nx:'아직 먹이지 않음',w:()=>ovY()&&has('ov_t','먹는 약')},
+  {id:'ov_m',t:'cal',q:'처방받은 약을 마지막으로 먹인 날은 언제인가요?',nx:'아직 먹이지 않음',w:()=>ovY()&&has('ov_t','먹는 약'),req:1},
   {id:'ov_x',t:'text',q:'병원 이름, 들은 병명, 처방받은 약을 아는 만큼 적어 주세요',hint:'그 병원에서 받은 검사 결과지 등 서류가 있으면 마지막 칸에서 사진으로 올릴 수 있습니다.',opt:1,w:ovY,ph:P.ovph},
   {id:'dz_x',t:'text',q:'진단받은 질환을 적어 주세요',w:dzY,req:1,ph:P.dzph},
-  {id:'m_inj',t:'multi',q:'맞히는 주사가 있나요?',w:medY,c:2,o:c?O('인슐린|당뇨 관리','관절 통증 주사|솔렌시아','스테로이드 주사','그 밖의 주사'):O('인슐린|당뇨 관리','관절 통증 주사|리브렐라','가려움 주사|사이토포인트','스테로이드 주사','그 밖의 주사')},
+  {id:'m_inj',t:'multi',q:'맞히는 주사가 있나요?',w:medY,req:1,c:2,o:c?O('인슐린|당뇨 관리','관절 통증 주사|솔렌시아','스테로이드 주사','그 밖의 주사','!주사는 없음|먹는 약만 먹임'):O('인슐린|당뇨 관리','관절 통증 주사|리브렐라','가려움 주사|사이토포인트','스테로이드 주사','그 밖의 주사','!주사는 없음|먹는 약만 먹임')},
   {id:'m_or',t:'multi',keepU:1,q:'먹이는 약은 무엇인가요?',w:medY,req:1,c:2,o:O('소염진통제','스테로이드','항생제|세균 감염을 치료하는 약','가려움·피부 약|'+(c?'아토피카·아포퀠 등':'아포퀠·아토피카 등'),'경련 약','갑상선 약','심장약·이뇨제','혈전 예방 약|클로피도그렐 등','신장 관리 약|인흡착제·신장 보조제 등',c?null:'쿠싱 약|트릴로스탄 등','혈압약|암로디핀·텔미사르탄 등','면역억제제·항암제',c?'먹는 당뇨약|SGLT2 억제제':null,'진정·불안 약|가바펜틴·트라조돈 등','그 밖의 약','이름을 모르는 약이 있음','!먹는 약은 없음|주사만 맞음')},
   {id:'m_x',t:'text',q:'약 이름을 알면 적어 주세요',w:medY,opt:1,ph:P.mph},
-  {id:'m_st',t:'multi',q:'그 약은 지금 어떻게 쓰고 있나요?',hint:(()=>{const l=[...(A.m_inj||[]),...(A.m_or||[])].filter(x=>!/없음|모름|잘 모르겠음/.test(x));return l.length?'고른 약: 〔'+l.join(', ')+'〕':undefined})(),w:()=>medY()&&!(has('m_or','먹는 약은 없음')&&!(A.m_inj||[]).length),req:1,c:2,o:O('계속 쓰는 중','최근 2주 안에 새로 시작함','최근 2주 안에 양을 바꿈','최근 2주 안에 중단함','!잘 모르겠음')},
+  {id:'m_st',t:'multi',q:'그 약은 지금 어떻게 쓰고 있나요?',hint:(()=>{const l=[...(A.m_inj||[]),...(A.m_or||[])].filter(x=>!/없음|모름|잘 모르겠음/.test(x));return l.length?'고른 약: 〔'+l.join(', ')+'〕':undefined})(),w:()=>medY()&&!(has('m_or','먹는 약은 없음')&&!INJS().length),req:1,c:2,o:O('계속 쓰는 중','최근 2주 안에 새로 시작함','최근 2주 안에 양을 바꿈','최근 2주 안에 중단함','!잘 모르겠음')},
   {t:'info',w:()=>has('oh',OH4)||has('ov_t','검사'),html:'검사 결과지가 있으면 마지막 칸에서 사진으로 올려 주세요. 날짜와 결과는 진료 때 함께 확인합니다.'},
  ]}
 function ohSum(P){const L=[];
@@ -251,7 +261,7 @@ function ohSum(P){const L=[];
   if(A.ov_x)L.push([`"${A.ov_x}"`,0])}
  if(P&&P.ah)L.push(...P.ah);
  if(dzY())L.push([`진단 질환: ${A.dz_x||'미입력'}`,1]);
- if(medY()){const m=MEDS();L.push([m.length?`투약/주사: ${m.join(', ')}${A.m_x?` ("${A.m_x}")`:''}`:'투약/주사: 미입력',P&&P.medLv?P.medLv(m):1]);
+ if(medY()){const m=MEDS();L.push([m.length?`투약/주사: ${m.join(', ')}${A.m_x?` ("${A.m_x}")`:''}`:has('m_inj','주사는 없음')&&has('m_or','먹는 약은 없음')?'투약/주사 없음':'투약/주사: 미입력',P&&P.medLv?P.medLv(m):1]);
   if(A.m_st){const t=A.m_st.includes('잘 모르겠음')?'사용 상태 미확인':fmtList(A.m_st);L[L.length-1][0]+=` (${t})`;if(A.m_st.some(x=>x.startsWith('최근 2주')))L[L.length-1][1]=Math.max(L[L.length-1][1],2)}}
  else if(A.oh&&!has('oh','해당 없음'))L.push(['평소 먹이는 약·주사 없음',0]);
  if(has('oh',OH4))L.push(['최근 3개월 타병원 검사 있음(결과지 확인)',0]);
@@ -303,7 +313,7 @@ const SECS=[
  ]}},
  {id:'breath',step:2,t:'숨이 빠르거나 숨쉬기 힘들어 보임',w:()=>sym(R4),items:()=>BREATH(true)},
  {id:'tired',step:2,t:'쉽게 지침',w:()=>sym(R7),items:()=>{const c=sp()==='c';return [
-  {id:'t_d',t:'cal',q:'쉽게 지치는 모습을 처음 알아챈 날은 언제인가요?',req:1},
+  {id:'t_d',t:'cal',q:'쉽게 지치는 모습을 처음 본 날은 언제인가요?',req:1},
   {id:'t_k',t:'multi',q:'어떨 때 쉽게 지쳐 보였나요?',req:1,o:c?O('놀다가 금방 멈춤','평소 올라가던 곳에 잘 올라가지 않음','조금 움직여도 숨이 가빠짐','!잘 모르겠음'):O('산책 중 평소보다 일찍 멈추거나 더 걷지 않으려 함','놀다가 금방 쉼','계단이나 언덕을 오르기 힘들어함','조금 움직여도 숨이 가빠짐','!잘 모르겠음')},
  ]}},
  {id:'course',step:2,nochip:1,t:'증상 정리',items:()=>{const d=DSTART();return [
@@ -315,7 +325,7 @@ const SECS=[
    c?'활동 감소|주로 쉬거나 숨어 있지만 주변에 반응함':'활동 감소|주로 쉬지만 부르면 반응함',
    c?'대부분 웅크리거나 숨어 지냄|한자리에 머물며 거의 움직이지 않음':'대부분 누워 지냄|스스로 잘 움직이지 않음',
    '일어서지 못하거나 불러도 거의 반응하지 않음','~확인하지 못함')},
-  {id:'faint',t:'one',q:lead([sym(R1)&&'기침',sym(R2)&&'재채기',sym(R3)&&'콧물·코막힘',sym(R6)&&'킁킁거림',sym(R4)&&'호흡 이상',sym(R5)&&'숨소리 변화',sym(R7)&&'쉽게 지침'])+' 쓰러지거나 잠깐 정신을 잃은 적이 있나요?',req:1,c:3,o:O('있음','없음','확인하지 못함')},
+  {id:'faint',t:'one',q:lead2([sym(R1)&&'기침',sym(R2)&&'재채기',sym(R3)&&'콧물·코막힘',sym(R6)&&'킁킁거림',sym(R4)&&'호흡 이상',sym(R5)&&'숨소리 변화',sym(R7)&&'쉽게 지침'])+' 쓰러지거나 잠깐 정신을 잃은 적이 있나요?',req:1,c:3,o:O('있음','없음','확인하지 못함')},
   {id:'faint_c',t:'multi',q:'쓰러지거나 정신을 잃었을 때 무엇을 하고 있었나요?',w:()=>A.faint==='있음',req:1,c:2,o:O('기침하는 중이나 직후','흥분하거나 운동하다가','쉬다가','!잘 모르겠음')},
   {id:'gum',t:'one',q:'쓰러졌을 때 잇몸이나 혀는 어떤 색이었나요?',w:()=>A.faint==='있음'&&!sym(R4)&&!bAbn(),req:1,c:2,o:GUMO},
  ]}},
@@ -325,8 +335,8 @@ const SECS=[
   {id:'a_f',t:'cal',q:'먹는 양이 줄기 시작한 날은 언제인가요?',w:appLow,req:1},
   {id:'a_s',t:'one',q:'평소 좋아하던 간식을 주면 먹나요?',w:()=>appLow()||fastY(),c:2,req:1,o:ASO},
   {id:'a_l',t:'cal',q:nf?'마지막으로 사료나 간식을 먹은 날은 언제인가요?':'마지막으로 스스로 사료를 먹은 날은 언제인가요?',hint:'조금이라도 먹은 날을 골라 주세요.',noday:1,w:()=>(appLow()&&A.app!=='평소의 절반쯤')||fastY(),req:1,tod:1,todl:'마지막으로 먹은'},
-  {id:'wat',t:'one',q:'물 마시는 양은 평소와 비교해 어떤가요?',req:1,c:2,o:O('평소와 비슷함','늘어남','줄었지만 마심','거의 마시지 않음','~확인하지 못함')},
-  {id:'vom',t:'one',q:lead([sym(R1)&&'기침',sym(R2)&&'재채기',sym(R3)&&'콧물·코막힘',sym(R6)&&'킁킁거림',sym(R4)&&'호흡 이상',sym(R5)&&'숨소리 변화',sym(R7)&&'쉽게 지침'])+' 토한 적이 있나요?',hint:sym(R1)?"기침 끝에 나온 것과 구분하기 어려우면 '기침인지 토한 것인지 헷갈림'을 골라 주세요.":undefined,req:1,c:2,o:O('있음','없음','기침인지 토한 것인지 헷갈림','확인하지 못함')},
+  {id:'wat',t:'one',q:'물 마시는 양은 평소와 비교해 어떤가요?',req:1,c:2,o:O('평소와 비슷함','증가','감소','거의 마시지 않음','~확인하지 못함')},
+  {id:'vom',t:'one',q:lead2([sym(R1)&&'기침',sym(R2)&&'재채기',sym(R3)&&'콧물·코막힘',sym(R6)&&'킁킁거림',sym(R4)&&'호흡 이상',sym(R5)&&'숨소리 변화',sym(R7)&&'쉽게 지침'])+' 토한 적이 있나요?',hint:sym(R1)?"기침 끝에 나온 것과 구분하기 어려우면 '기침인지 토한 것인지 헷갈림'을 골라 주세요.":undefined,req:1,c:2,o:O('있음','없음','기침인지 토한 것인지 헷갈림','확인하지 못함')},
  ]}},
  {id:'cause',step:4,t:'최근 생활 변화',items:()=>{const c=sp()==='c';return [
   {id:'ex',t:'multi',q:'최근 2주 동안 이런 일이 있었나요?',req:1,o:O(RH3+'|애견놀이터, 유치원, 호텔, 미용실, 다른 동물 입양 등',RH4,RH5,HX5,'!해당 없음','!확인하지 못함')},
@@ -383,7 +393,12 @@ function moPick(){const m=document.getElementById('mo');if(!m||!m.offsetParent)r
  document.addEventListener('keydown',key,true);
  w.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('[data-mopk]');close();if(b){A.yr='0';A.mo=b.dataset.mopk;delete A.bd;after()}});
  l.focus({preventScroll:true})}
-function prune(){const live=new Set(['sym']);SECS.forEach(s=>{if(secVis(s))visQ(s).forEach(q=>live.add(q.id))});
+function pruneOld(){SECS.forEach(s=>{if(secVis(s))visQ(s).forEach(q=>{if((q.t!=='one'&&q.t!=='multi')||q.id==='pvas')return;const v=A[q.id];if(v==null||v==='')return;const L=((q.dop?q.dop():q.o)||[]).filter(Boolean).map(K);if(!L.length)return;
+ if(Array.isArray(v)){const w=v.filter(x=>L.includes(x));if(w.length!==v.length){if(w.length)A[q.id]=w;else delete A[q.id]}}else if(!L.includes(String(v)))delete A[q.id]})})}
+/* 확인 화면으로 돌아갈 때·제출할 때 네 단계를 모두 다시 확인 */
+const missStep=()=>[1,2,3,4].find(i=>firstMiss(i))||0;
+function goMiss(st){const fm=firstMiss(st);zBack=true;go(st-1,step!==4);miss=fm;render(true);setTimeout(()=>{const el=document.getElementById('q-'+fm);el&&el.scrollIntoView({block:'center'})},30)}
+function prune(){pruneOld();const live=new Set(['sym']);SECS.forEach(s=>{if(secVis(s))visQ(s).forEach(q=>live.add(q.id))});
  Object.keys(A).forEach(k=>{const base=k.replace(/(_tod|__h|__ap|__x)$/,'');if(base!==k){if(!live.has(base))delete A[k];return}if(!live.has(k)&&!KEEP.includes(k))delete A[k]});
  ['c_r','n_r'].forEach(id=>{const v=A[id];if(v&&!(v.e===0||v.e===1))delete A[id+'_tod']});
  if(!(A.a_l===0||A.a_l===1))delete A.a_l_tod;
@@ -407,8 +422,9 @@ const K=s=>s.replace(/^[!~]/,'').split('|')[0];
 const SUB=s=>{const p=s.replace(/^[!~]/,'').split('|');return p[1]||''};
 const RQ='<span class="rq" aria-label="꼭 답할 항목">*</span>';const qtx=(t,r,g)=>{t=String(t);const i=t.lastIndexOf(' ');return HL(esc(t.slice(0,i+1)))+'<span class="nw">'+HL(esc(t.slice(i+1)))+(r?RQ:'')+(g||'')+'</span>'};
 const SWC={'gum:분홍색':'#E8939D','gum:옅은 분홍색':'#F3E1E2','gum:하얀색':'#FFFFFF','gum:노란색':'#EAC98C','gum:파랗거나 보라색':'#8C80BE','gum:보라색':'#8C80BE','gum:하얗거나 창백함':'#F5DCDD','gum:푸르스름함':'#9BA3D0'};const IMGS={'앞다리와 가슴을 낮추고 엉덩이를 든 자세':'data:image/webp;base64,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','평소와 달리 웅크린 채 움직이지 않음':'data:image/webp;base64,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'};const OX_O=['있음','예','안내받음','가져옴','먹임','치움'],OX_X=['없음','아니요','해당 없음','안내받지 않음','가져오지 않음','먹이지 않음','치우지 않음','나온 것 없음','묻은 것 없음','눈에 띄는 이상 없음','쓰지 않음','지금은 쓰지 않음','먹지 않음','하지 않음','예방하지 않음','써 본 적 없음','먹여 본 적 없음','치료받은 적 없음','맞은 적 없음','사용한 적 없음','먹이거나 바른 적 없음'];
-const OXM=k=>window.__noOX?'':OX_O.includes(k)?'<i class="ox o_" aria-hidden="true"></i>':OX_X.includes(k)?'<i class="ox x_" aria-hidden="true"></i>':'';
-function opt(q,s,on,multi){const k=K(s),sb=SUB(s),sw=SWC[q+':'+k],im=IMGS[k];return `<button type="button" class="o ${multi?'m':'r'}${on?' on':''}${s[0]==='~'?' ex':''}" aria-pressed="${on}"${sw?' style="justify-content:flex-start;text-align:left;padding-left:14px;gap:11px"':''} data-q="${esc(q)}" data-k="${esc(k)}" data-x="${s[0]==='!'?1:0}" data-m="${multi?1:0}">${OXM(k)||`<span class="mk">${on?'✓':''}</span>`}${sw?`<i style="flex:0 0 26px;height:26px;border-radius:50%;background:${sw};border:1px solid rgba(0,0,0,.2)"></i>`:''}<span class="tx"><b>${esc(k)}</b>${sb?`<s>${esc(sb)}</s>`:''}</span>${im?`<img src="${im}" alt="" style="width:78px;height:78px;flex:none;margin-left:8px;border-radius:8px">`:''}</button>`}
+const OX_OFF={a_s:['먹지 않음'],st_r:['써 본 적 없음']},OX_ON={m_or:{'먹는 약은 없음':'x'},m_inj:{'주사는 없음':'x'},shp:{'지금 쓰고 있음':'o'}};
+const OXM=(k,q)=>{const m=window.__noOX?'':(OX_ON[q]||{})[k]||((OX_OFF[q]||[]).includes(k)?'':OX_O.includes(k)?'o':OX_X.includes(k)?'x':'');return m?`<i class="ox ${m}_" aria-hidden="true"></i>`:''};
+function opt(q,s,on,multi){const k=K(s),sb=SUB(s),sw=SWC[q+':'+k],im=IMGS[k];return `<button type="button" class="o ${multi?'m':'r'}${on?' on':''}${s[0]==='~'?' ex':''}" aria-pressed="${on}"${sw?' style="justify-content:flex-start;text-align:left;padding-left:14px;gap:11px"':''} data-q="${esc(q)}" data-k="${esc(k)}" data-x="${s[0]==='!'?1:0}" data-m="${multi?1:0}">${OXM(k,q)||`<span class="mk">${on?'✓':''}</span>`}${sw?`<i style="flex:0 0 26px;height:26px;border-radius:50%;background:${sw};border:1px solid rgba(0,0,0,.2)"></i>`:''}<span class="tx"><b>${esc(k)}</b>${sb?`<s>${esc(sb)}</s>`:''}</span>${im?`<img src="${im}" alt="" style="width:78px;height:78px;flex:none;margin-left:8px;border-radius:8px">`:''}</button>`}
 function ghosts(self){const G=[];[['c_r','기침'],['n_r','코 증상']].forEach(([id,l])=>{if(id===self)return;const v=A[id];if(v&&typeof v.s==='number'){const e=typeof v.e==='number'?v.e:v.s;G.push([l,Math.min(v.s,e),Math.max(v.s,e)])}else if(v&&v.s==='b'&&typeof v.e==='number')G.push([l,v.e,13])});return G}
 function calHtml(q){const id=q.id,v=A[id],R=q.t==='range',G=ghosts(id);const done=R?!!(v&&(v.s==='unk'||(v.e!=null&&v.s!==v.e))):(v!=null&&v!=='');let h=`<div class="cal${done?' done':''}${(R?v&&v.s==='unk':v==='unk')?' dim':''}">`;
  const binOn=!R&&typeof v==='string'&&v!=='unk';const bOn=R?(v&&v.s==='b'):(binOn||openF.has('bin_'+id));
@@ -448,7 +464,7 @@ const INL=(q,s,o)=>{if(!q.inl||!o)return '';const n=[].concat(q.inl).find(x=>x.k
  const uo=(q.t==='one'||q.t==='multi')&&!q.keepU?((q.dop?q.dop():q.o)||[]).filter(s=>UNK.includes(K(s))):[];const ucal=['cal','range','it'].includes(q.t);const uon=ucal?isU(A[id]):uo.length?isU(A[id]):false;
  if(uo.length||ucal)h=h.replace('<p class="ql">',`<p class="ql hu"><button type="button" class="unkc${uon?' on':''}" data-unk="${id}" data-uv="${ucal?'unk':esc(K(uo[0]))}">${uon?'✓ 모름':'모름'}</button>`);
  if(q.t==='one'||q.t==='multi'){const os=(q.dop?q.dop():q.o).filter(s=>!uo.includes(s));const m=q.t==='multi';const main=os.filter(s=>s[0]!=='~'),ex=os.filter(s=>s[0]==='~');const on=s=>m?has(id,K(s)):A[id]===K(s);
-  if(q.c)h+=`<div class="os c${q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>'+main.concat(ex).map(s=>INL(q,s,on(s)).replace('margin:-1px 0 6px 30px','margin:10px 0 4px')).join('');
+  if(q.c)h+=`<div class="os c${q.c===3&&main.concat(ex).length===2?2:q.c}${uon?' dim':''}">`+main.concat(ex).map(s=>opt(id,s,on(s),m)).join('')+'</div>'+main.concat(ex).map(s=>INL(q,s,on(s)).replace('margin:-1px 0 6px 30px','margin:10px 0 4px')).join('');
   else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)+INL(q,s,on(s))).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
  else if(q.t==='cal'||q.t==='range')h+=calHtml(q);
  else if(q.t==='it')h+=itHtml(q);
@@ -475,15 +491,15 @@ function cardHtml(s,no){if(s.kid)return kidHtml(s);const vq=flat(s.items()).filt
 function ambHtml(){const {O:o}=flags();if(!o.length)return '';return `<div class="amb" role="status"><b>대기 공간 안내</b><br>다른 아이들과 떨어져 기다릴 수 있도록 접수 데스크에 알려 주세요.</div>`}
 function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp.classList.toggle('off',step!==0||!!sub)}const y=window.scrollY,m=document.getElementById('main'),f=document.getElementById('foot');
  document.getElementById('steps').innerHTML=STEPS.map((_,i)=>`<i class="${i<=Math.min(step,4)?'on':''}"></i>`).join('');
- document.getElementById('stp').textContent=step<5?`${step+1} / 5 · ${STEPS[step]}`:'제출 완료';
+ document.getElementById('stp').textContent=step<5?`${step+1} / 5 · ${STEPS[step]}`:mjTop();
  let h='';
  if(step<4){const no=secNo();if(step===0)h+='<p class="lead">진료 목적으로만 쓰는 병원 문진표입니다. 보호자 이름·연락처는 받지 않습니다. 아는 만큼만 골라 주세요.<br><span class="rq">*</span> 표시 항목에 답하면 다음 단계로 넘어갈 수 있습니다.</p>';
   h+=ambHtml();SECS.forEach(s=>{if(s.step===step+1&&secVis(s))h+=cardHtml(s,no[s.id])});
   const fm=firstMiss(step+1);
   f.innerHTML=`${miss?'<div class="msg">답하지 않은 항목이 있습니다.</div>':''}<div class="bs">${step>0?'<button class="btn ghost" id="prev">이전</button>':''}<button class="btn${fm?' off':''}" id="next" aria-disabled="${!!fm}">${zBack?'확인 화면으로':step===3?'작성 내용 확인':'다음'}</button></div>`}
  else if(step===4){h=zHtml();f.innerHTML='<div class="bs"><button class="btn ghost" id="prev">이전</button><button class="btn" id="submit">확인하고 제출하기</button></div>'}
- else{h=doneHtml();f.innerHTML='<div class="bs"><button class="btn ghost" id="again">처음부터 다시 써 보기</button></div>'}
- m.innerHTML=h;if(keep)window.scrollTo(0,y)}
+ else{h=doneHtml();f.innerHTML=mjFoot()}
+ m.innerHTML=mjRstHtml()+h;if(keep)window.scrollTo(0,y);mjSave()}
 
 /* ================= 이벤트 ================= */
 function touch(){if(!t0){t0=Date.now();stS=t0}}
@@ -494,15 +510,17 @@ const isHist=id=>['rec','rec_dx','h_vet','ov_d','ov_t','ov_m','m_or','m_st','vac
 function maybeToast(id){if(!(unkList().length>=3||CORE.includes(id)))return;toast(isHist(id)?MSG_HIS:MSG_OBS)}
 function toast(msg){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=msg;d.classList.remove('out');clearTimeout(toastT);toastT=setTimeout(()=>{d.classList.add('out');setTimeout(()=>{if(d.classList.contains('out'))d.remove()},500)},3000)}
 function unkList(){const L=[];SECS.forEach(s=>{if(!secVis(s))return;visQ(s).forEach(q=>{const v=A[q.id];let u=false;if(typeof v==='string')u=UNK.includes(v)||v==='unk';else if(Array.isArray(v))u=v.some(x=>UNK.includes(x));else if(v&&typeof v==='object')u=v.s==='unk';if(u)L.push(UL[q.id]||q.q)})});return L}
-let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');if(hard()&&bNow())k.push('dysp');if(catOpen()&&bNow())k.push('open');if(A.gum==='보라색')k.push('cy');return k}
+let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');if(hard()&&bNow())k.push('dysp');if(catOpen()&&bNow())k.push('open');if(A.gum==='보라색')k.push('cy');if(A.gum==='하얀색'&&engBad())k.push('pale');return k}
 function showPop(){if(document.getElementById('pop'))return;const d=document.createElement('div');d.id='pop';d.className='pop';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.innerHTML='<div class="popb"><h3>먼저 확인이 필요한 내용이 있습니다</h3><p>작성을 잠시 멈추고, 접수 데스크에 바로 말씀해 주세요.</p><button type="button" class="btn" id="popok">확인했습니다</button></div>';document.body.appendChild(d);document.getElementById('popok').focus()}
 let popOn={};function checkPop(){const ks=popKeys();Object.keys(popOn).forEach(k=>{if(!ks.includes(k))delete popOn[k]});const nw=ks.filter(k=>!popOn[k]);if(nw.length){const n=new Date(),hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;nw.forEach(k=>{popOn[k]=1;popT[k]=hm});showPop()}}
 function after(){touch();prune();stampFlags();checkPop();if(miss){const q=findQ(miss);if(q&&done(q))miss=null}render(true)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;  if(b.id==='popok'){const d=document.getElementById('pop');d&&d.remove();return}
- if(b.id==='next'){const fm=firstMiss(step+1);if(fm){miss=fm;render(true);const el=document.getElementById('q-'+fm);el&&el.scrollIntoView({behavior:'smooth',block:'center'});return}miss=null;if(zBack){zBack=false;go(4)}else go(step+1);return}
- if(b.id==='prev'){miss=null;go(step-1);return}
- if(b.id==='submit'){submit();return}
- if(b.dataset.phx!=null){PH.splice(+b.dataset.phx,1);photos=PH.length;render(true);return}if(b.id==='again'){A={};step=0;openF=new Set();miss=null;zBack=false;t0=null;stT=[0,0,0,0,0,0];sub=null;photos=0;PH=[];flagT={};render();window.scrollTo(0,0);return}
+ if(b.id==='next'){const fm=firstMiss(step+1);if(fm){miss=fm;render(true);const el=document.getElementById('q-'+fm);el&&el.scrollIntoView({behavior:'smooth',block:'center'});return}miss=null;if(zBack){const bs=missStep();if(bs){goMiss(bs);return}mjBack(()=>{zBack=false;go(4,1)})}else go(step+1);return}
+ if(b.id==='prev'){miss=null;mjBack(()=>go(Math.max(0,step-1),1));return}
+ if(b.id==='submit'){const bs=missStep();if(bs){goMiss(bs);return}submit();return}
+ if(b.dataset.phx!=null){PH.splice(+b.dataset.phx,1);photos=PH.length;render(true);return}if(b.id==='resend'){send();return}
+ if(b.id==='rstx'){mjWipe();return}
+ if(b.id==='again'){mjForget();if(!window.__staff){location.href='../';return}A={};step=0;openF=new Set();miss=null;zBack=false;t0=null;stT=[0,0,0,0,0,0];sub=null;photos=0;PH=[];flagT={};render();window.scrollTo(0,0);return}
  if(b.id==='cpRich'){copyRich(b);return}if(b.id==='cpPlain'){copyPlain(b);return}
  if(b.dataset.adck){A.adopt=!A.adopt;after();return}
  if(b.dataset.sex){const [s,n]=b.dataset.sex.split('|');if(A.sex===s&&A.neu===n){delete A.sex;delete A.neu}else{A.sex=s;A.neu=n}after();return}
@@ -528,14 +546,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
    if(!UNK.includes(k))cur=cur.filter(x=>!UNK.includes(x));if(cur.includes(k))cur=cur.filter(x=>x!==k);else cur=b.dataset.x==='1'?[k]:cur.filter(x=>!exk.includes(x)).concat(k);A[id]=cur}
   else A[id]=A[id]===k?undefined:k;if(UNK.includes(k)&&(A[id]===k||has(id,k))){prune();maybeToast(id)}after()}
 });
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.txt){touch();A[t.dataset.txt]=t.value.trim()||undefined;const nb=document.getElementById('next');if(nb)nb.classList.toggle('off',!!firstMiss(step+1))}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.txt){touch();A[t.dataset.txt]=t.value.trim()||undefined;mjSave();const nb=document.getElementById('next');if(nb)nb.classList.toggle('off',!!firstMiss(step+1))}});
 document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='yr'||t.id==='mo'){const yE=document.getElementById('yr');if(t.id==='mo'&&t.value&&yE.value==='')yE.value='0';A.yr=yE.value;A.mo=document.getElementById('mo').value;delete A.bd;if(A.yr==='0')delete A._a1;after();if(t.id==='yr'&&A.yr==='0')moPick()}
  if(t.id==='bd'&&t.value){const b=new Date(t.value+'T00:00');let m=(T0.getFullYear()-b.getFullYear())*12+(T0.getMonth()-b.getMonth());if(T0.getDate()<b.getDate())m--;m=Math.max(0,m);A.bd=t.value;A.yr=String(Math.min(25,Math.floor(m/12)));A.mo=String(m%12||'');after()}
  if(t.id==='pic'){addPh([...t.files]);t.value=''}});function shrink(f,mx,q){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const r=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*r),h=Math.round(im.naturalHeight*r),c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',q))};im.onerror=()=>{URL.revokeObjectURL(u);no()};im.src=u})}async function addPh(fs){fs=fs.slice(0,PHMAX-PH.length);if(!fs.length)return;phBusy=1;render(true);for(const f of fs){try{const d=await shrink(f,1600,.8),t=await shrink(f,160,.7);PH.push({d:d.split(',')[1],t})}catch(e){}}phBusy=0;photos=PH.length;render(true)}
 function findQ(id){if(id.endsWith('_tod'))return {o:TOD.map(([a,b])=>a+'|'+b)};if(id==='age')return {id:'age',t:'age'};let f=null;for(const s of SECS)for(const q of flat(s.items()))if(q.id===id){if(secVis(s)&&(!q.w||q.w()))return q;if(!f)f=q}return f}
 function stamp(){const n=Date.now();if(t0)stT[step]+=(n-stS)/1000;stS=n}
-function go(n){stamp();step=n;render();window.scrollTo(0,0)}
+function go(n,rep){mjRst=0;stamp();step=n;render();window.scrollTo(0,0);mjHist(rep)}
 function jump(id){let st=0;for(const s of SECS)for(const q of flat(s.items()))if(q.id===id&&!st&&secVis(s)&&(!q.w||q.w()))st=s.step;st=st||1;zBack=true;go(st-1);setTimeout(()=>{const el=document.getElementById('q-'+id);el&&el.scrollIntoView({block:'center'})},30)}
 
 /* ================= 경과(증상별 기간) ================= */
@@ -623,7 +641,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   if(A.eng)L.push(isU(A.eng)?['활력 미확인',0]:[{'평소와 비슷함':'활력 평소와 비슷','활동 감소':'활력 감소','대부분 누워 지냄':'대부분 누워 지냄','대부분 웅크리거나 숨어 지냄':'대부분 웅크리거나 숨어 지냄','일어서지 못하거나 불러도 거의 반응하지 않음':'일어서지 못함·반응 거의 없음'}[A.eng],A.eng==='평소와 비슷함'?0:A.eng==='활동 감소'?1:A.eng.startsWith('일어서지')?3:2]);
   if(A.faint)L.push(A.faint==='있음'?[`쓰러짐·잠깐 의식 잃음 있음${A.faint_c&&!isU(A.faint_c)?' ('+A.faint_c.join(', ')+')':''}`,3]:isU(A.faint)?['쓰러짐 여부 미확인',0]:['쓰러짐 없음',0]);
   APPSUM(L,c);
-  if(A.wat)L.push(isU(A.wat)?['물 마시는 양 미확인',0]:[{'평소와 비슷함':'물 평소와 비슷','늘어남':'물 늘어남','줄었지만 마심':'물 줄었지만 마심','거의 마시지 않음':'물 거의 안 마심'}[A.wat],A.wat==='거의 마시지 않음'?2:A.wat==='평소와 비슷함'?0:1]);
+  if(A.wat)L.push(isU(A.wat)?['물 마시는 양 미확인',0]:[{'평소와 비슷함':'물 평소와 비슷','증가':'물 마시는 양 증가','감소':'물 마시는 양 감소','거의 마시지 않음':'물 거의 안 마심'}[A.wat],A.wat==='거의 마시지 않음'?2:A.wat==='평소와 비슷함'?0:1]);
   if(A.vom)L.push(A.vom==='있음'?['최근 구토 있음',1]:A.vom==='없음'?['최근 구토 없음',0]:A.vom==='기침인지 토한 것인지 헷갈림'?['구토 여부 모름(기침과 헷갈림)',0]:['구토 미확인',0]);
   add('일반상태',L)}
  /* 병력·투약 */
@@ -660,21 +678,53 @@ function sumText(s){const o=[s.head,s.basic];{const pr=prio();if(pr)o.push(pr.lv
 async function copyRich(b){const s=summary();try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([sumHTML(s)],{type:'text/html'}),'text/plain':new Blob([sumText(s)],{type:'text/plain'})})]);b.textContent='서식 포함 복사됨'}
  catch(e){try{const d=document.getElementById('sumbox');const r=document.createRange();r.selectNodeContents(d);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);document.execCommand('copy');sl.removeAllRanges();b.textContent='서식 포함 복사됨'}catch(e2){b.textContent='복사가 막혀 있습니다'}}}
 async function copyPlain(b){try{await navigator.clipboard.writeText(sumText(summary()));b.textContent='글자만 복사됨'}catch(e){b.textContent='복사가 막혀 있습니다'}}
-function submit(){stamp();const n=new Date();sub={no:String(1000+Math.floor(Math.random()*9000)),when:`${n.getMonth()+1}.${n.getDate()}(${WD[n.getDay()]}) ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,sec:t0?Math.round((Date.now()-t0)/1000):0};step=5;render();window.scrollTo(0,0);send()}
+function submit(){stamp();const n=new Date();sub={no:String(1000+Math.floor(Math.random()*9000)),when:`${n.getMonth()+1}.${n.getDate()}(${WD[n.getDay()]}) ${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`,sec:t0?Math.round((Date.now()-t0)/1000):0};step=5;mjS='ing';zBack=false;render();window.scrollTo(0,0);send()}
 const SHEET='https://script.google.com/macros/s/AKfycbzTE9RKlPi2Ttftzr4fKg31DllJn7FbDfG8RDhOhYUAwxF9ksjxSdRD9TK82z1RDVJa/exec';
-function send(){try{const age=A.yr!=null&&A.yr!==''?(+A.yr?A.yr+'살':(+A.mo?A.mo+'개월':'')):'';const body=JSON.stringify({sp:A.sp||'',name:(A.name||'').trim(),age,kind:'호흡기',summary:sumText(summary()),html:sumHTML(summary()),raw:{A,no:sub.no,sec:sub.sec},photos:PH.map(p=>p.d)});if(window.__noSend){window.__sent=body;return}fetch(SHEET,{method:'POST',mode:'no-cors',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).catch(()=>{})}catch(e){}}
+/* 전송 상태: ing 보내는 중 · ok 시트에 저장됨 · fail 실패(다시 보내기) */
+let mjS='',mjN=0,mjSlow=0;
+function mjSentHtml(){if(mjS==='fail')return `<div class="done bad" role="alert"><h2>아직 전송되지 않았습니다</h2><p class="lead" style="margin:4px 0 12px">작성하신 내용은 그대로 있습니다. 인터넷 연결을 확인한 뒤 다시 보내 주세요.</p><button type="button" class="btn" id="resend">다시 보내기</button><p class="tm">계속 전송되지 않으면 접수 데스크에 말씀해 주세요.</p></div>`;
+ if(mjS==='ing')return `<div class="done wait" role="status"><h2>문진표를 보내고 있습니다</h2><p class="lead" style="margin:4px 0 0">${mjSlow?'조금 더 걸리고 있습니다. ':''}전송이 끝날 때까지 이 화면을 닫지 말아 주세요.</p></div>`;
+ return `<div class="done" role="status"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 순서가 되면 대기 화면에서 진료실을 안내합니다.</p></div>`}
+const mjTop=()=>mjS==='ok'?'제출 완료':mjS==='fail'?'전송되지 않음':'보내는 중';
+const mjFoot=()=>mjS==='ok'?'<div class="bs"><button class="btn ghost" id="again">다른 문진표 작성하기</button></div>':'';
+function mjSet(v){mjS=v;const e=document.querySelector('.done');if(e){e.outerHTML=mjSentHtml();document.getElementById('foot').innerHTML=mjFoot();document.getElementById('stp').textContent=mjTop()}mjSave()}
+function send(again){if(!sub)return;const my=++mjN;let body;try{const age=A.yr!=null&&A.yr!==''?(+A.yr?A.yr+'살':(+A.mo?A.mo+'개월':'')):'';body=JSON.stringify({sp:A.sp||'',name:(A.name||'').trim(),age,kind:'호흡기',summary:sumText(summary()),html:sumHTML(summary()),raw:{A,no:sub.no,sec:sub.sec},photos:PH.map(p=>p.d)});}catch(e){mjSet('fail');return}
+ if(window.__noSend){window.__sent=body;mjSet('ok');return}
+ mjSlow=0;mjSet('ing');const slow=setTimeout(()=>{if(my===mjN&&mjS==='ing'){mjSlow=1;mjSet('ing')}},12000);
+ fetch(SHEET,{method:'POST',keepalive:body.length<60000,headers:{'Content-Type':'text/plain;charset=utf-8'},body}).then(r=>r.json()).then(j=>{if(!j||j.ok!==true)throw 0;clearTimeout(slow);if(my===mjN)mjSet('ok')}).catch(()=>{clearTimeout(slow);if(my!==mjN)return;if(!again)setTimeout(()=>{if(my===mjN)send(1)},3000);else mjSet('fail')})}
+window.addEventListener('online',()=>{if(sub&&mjS==='fail')send()});
+/* 작성 중 내용 1시간 보관(이 휴대폰 안에만). 제출이 끝나면 지움 — 수술 후 안내가 있는 화면만 제출 뒤에도 1시간 다시 볼 수 있음 */
+const MJKEY='mj:resp',MJKEEP=3600e3;let mjRst=0;
+const mjStore=()=>{try{return window.__staff?null:window.localStorage}catch(e){return null}};
+function mjForget(){try{const s=mjStore();s&&s.removeItem(MJKEY)}catch(e){}}
+function mjSave(){const s=mjStore();if(!s)return;try{if(sub&&mjS==='ok'&&typeof careHtml!=='function'){s.removeItem(MJKEY);return}
+ if(!sub&&!Object.keys(A).length){s.removeItem(MJKEY);return}
+ s.setItem(MJKEY,JSON.stringify({ts:Date.now(),day:new Date().toDateString(),A,step,openF:[...openF],t0,stT,sub,mjS,flagT,popT,zBack,ph:PH.length}))}catch(e){}}
+function mjLoad(){const s=mjStore();if(!s)return null;try{const d=JSON.parse(s.getItem(MJKEY)||'null');if(!d||!d.A||Date.now()-d.ts>MJKEEP||d.day!==new Date().toDateString()){s.removeItem(MJKEY);return null}
+ if(d.sub){mjS=d.mjS==='ok'?'ok':'fail'}else mjRst=d.ph?2:1;return d}catch(e){return null}}
+function mjWipe(){mjForget();mjRst=0;A={};openF=new Set();miss=null;zBack=false;t0=null;stT=[0,0,0,0,0,0];sub=null;photos=0;PH=[];flagT={};popT={};popOn={};step=0;mjHist(1);render();window.scrollTo(0,0)}
+const mjRstHtml=()=>mjRst&&!sub?`<div class="rst" role="status"><span>작성하시던 내용을 불러왔습니다.${mjRst===2?' 사진은 다시 올려 주세요.':''}</span><button type="button" id="rstx">처음부터 작성하기</button></div>`:'';
+/* 휴대폰 뒤로 버튼 = 이전 단계 */
+let mjD=0,mjH=true;
+const mjSt=()=>({mj:1,d:mjD,step,z:zBack?1:0});
+function mjHist(rep){if(!mjH)return;try{if(rep)history.replaceState(mjSt(),'');else{mjD++;try{history.pushState(mjSt(),'')}catch(e){mjD--;throw e}}}catch(e){mjH=false}}
+function mjBack(fb){const s0=step;if(mjH&&mjD>0){history.back();setTimeout(()=>{if(step===s0&&!sub&&mjD>0){mjH=false;fb()}},700)}else fb()}
+window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mj)return;mjD=s.d;['pop','mopk'].forEach(i=>{const d=document.getElementById(i);d&&d.remove()});
+ if(sub){if(mjS==='ok'&&!window.__staff)location.href='../';return}
+ miss=null;mjRst=0;zBack=!!s.z;stamp();step=s.step;render();window.scrollTo(0,0)});
 const mmss=s=>`${Math.floor(s/60)}분 ${Math.round(s%60)}초`;
-function doneHtml(){return `<div class="done"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 접수처에서 아이 이름과 함께 확인합니다.</p></div>${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
+function doneHtml(){return `${mjSentHtml()}${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
 <div class="guide"><h3>진료는 이렇게 진행됩니다</h3><ul><li>진찰 후 필요한 검사를 말씀드립니다.</li><li>검사로 확인된 내용과 확인되지 않은 부분을 설명드립니다. 필요한 경우 추가 검사가 가능한 병원으로 연결해 드립니다.</li></ul></div>
-<div class="staff"><h3>직원용 차트 요약 (시험 운영 중에만 이 화면에 보입니다)</h3><div class="sum" id="sumbox">${sumHTML(summary())}</div>
+${window.__staff?`<div class="staff"><h3>직원용 차트 요약 (미리보기에서만 보입니다)</h3><div class="sum" id="sumbox">${sumHTML(summary())}</div>
 <div class="cpb"><button class="btn" id="cpRich">서식 포함 복사</button><button class="btn ghost" id="cpPlain">글자만 복사</button></div>
-<p class="tm">작성 시간 ${mmss(sub.sec)} — ${STEPS.map((t,i)=>`${i+1}단계 ${mmss(stT[i])}`).join(' · ')}</p></div>`}
+<p class="tm">작성 시간 ${mmss(sub.sec)} — ${STEPS.map((t,i)=>`${i+1}단계 ${mmss(stT[i])}`).join(' · ')}</p></div>`:''}`}
 
 /* 새 버전이 열려도 작성 중 내용 유지 */
 const hot=window.claude&&window.claude.hot;
 if(hot&&hot.snapshot)hot.snapshot(()=>({A,step,openF:[...openF],t0,stT,sub,zBack,flagT,popT}));
 function boot(d){if(d&&d.A){A=d.A;step=d.step||0;openF=new Set(d.openF||[]);t0=d.t0||null;stT=d.stT||stT;sub=d.sub||null;zBack=!!d.zBack;flagT=d.flagT||{};popT=d.popT||{};popOn=Object.assign({},popT)}render()}
-if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data||{});
+if(hot&&hot.ready)hot.ready(boot);else boot(hot&&hot.data||mjLoad()||{});
+try{history.scrollRestoration='manual';if(mjRst)window.scrollTo(0,0);const s=history.state;if(s&&s.mj&&s.step===step&&!sub)mjD=s.d;else mjHist(1)}catch(e){mjH=false}
 window.__t={popKeys,get SECS(){return SECS},get flat(){return flat},get A(){return A},set A(v){A=v},summary,sumText,flags,firstMiss,timeline,render,go,submit,unkList,get step(){return step}};
 }
 </script>
