@@ -13,7 +13,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Pretendard Variable",Pretendard,system-ui,sans-serif;word-break:keep-all;overflow-wrap:break-word;-webkit-text-size-adjust:100%}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-button,input,textarea,select{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}.hqrow{display:flex;gap:14px;align-items:center}.hqrow input{max-width:140px;font-size:18px;letter-spacing:2px}.hqu{flex:none;padding:6px 2px;border:0;background:none;font:inherit;font-size:14px;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}.hqu.on{color:var(--pri,#0f6b6f);font-weight:700;text-decoration:none}
 .ql.hu{position:relative;padding-right:74px;min-height:30px}
 .unkc{position:absolute;right:0;top:-3px;margin:0;font:inherit;font-size:12.5px;font-weight:600;line-height:1;padding:7px 11px;border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--mute);cursor:pointer}
 .unkc.on{background:var(--brandsoft);border-color:var(--brand);color:var(--brand)}
@@ -206,15 +206,18 @@ const heart=()=>/심장|이첨판|판막|심근|심비대|심부전|심잡음|mm
 
 const isC=()=>sp()==='c';
 window.HQ=window.HQ||{k:'',st:'',date:''};
-const hqTry=()=>A.hq_app==='예'||isU(A.hq_app);
-const hqKey=()=>`${A.hq_t||''}|${(A.name||'').trim()}|${A.sp||''}`;
+const HQ_NO='아니요';
+const hqTry=()=>A.hq_app==='예';
+const hqFam=()=>hqTry()&&A.hq_t==='모름';
+const hqKey=()=>`${A.hq_t||''}|${(A.name||'').trim()}|${A.sp||''}|${A.sex||''}|${A.yr||''}|${A.mo||''}`;
 function hqLook(){const k=hqKey();if(!hqTry()||!/^\d{4}\|[^|]+\|/.test(k)){HQ.k='';HQ.st='';return}if(HQ.k===k)return;HQ.k=k;HQ.st='wait';HQ.date='';
  const fin=(st,d)=>{if(HQ.k!==k)return;HQ.st=st;HQ.date=d||'';try{render()}catch(e){}};
  if(window.__noSend){setTimeout(()=>fin(A.hq_t==='1234'?'found':'none','12/20'),500);return}
- try{fetch(SHEET+'?act=hqfind&t='+encodeURIComponent(A.hq_t)+'&n='+encodeURIComponent((A.name||'').trim())+'&s='+encodeURIComponent(A.sp||'')).then(r=>r.json()).then(j=>fin(j&&j.found?'found':'none',j&&j.date)).catch(()=>fin('none'))}catch(e){fin('none')}}
+ try{fetch(SHEET+'?act=hqfind&t='+encodeURIComponent(A.hq_t)+'&n='+encodeURIComponent((A.name||'').trim())+'&s='+encodeURIComponent(A.sp||'')+'&x='+encodeURIComponent(A.sex||'')+'&y='+encodeURIComponent(A.yr||'')+'&m='+encodeURIComponent(A.mo||'')).then(r=>r.json()).then(j=>fin(j&&j.found?'found':'none',j&&j.date)).catch(()=>fin('none'))}catch(e){fin('none')}}
 const hqFound=()=>hqTry()&&HQ.st==='found';
-const hqBase=()=>!!A.hq_app&&(A.hq_app==='아니요'||(hqTry()&&HQ.st==='none'));
-const hqMsg=()=>{hqLook();if(!/^\d{4}$/.test(A.hq_t||''))return '';
+const hqBase=()=>!!A.hq_app&&(A.hq_app===HQ_NO||(hqTry()&&HQ.st==='none'));
+const hqSkip=()=>hqFound()||hqFam();
+const hqMsg=()=>{if(A.hq_app===HQ_NO)return '검진 구성과 비용은 접수할 때 직원이 안내합니다.';if(hqFam())return '접수할 때 아이 이름을 말씀해 주시면 직원이 안내 기록을 찾아 확인합니다. 질환이나 약 같은 내용은 다시 적지 않아도 됩니다.';hqLook();if(!/^\d{4}$/.test(A.hq_t||''))return '';
  if(HQ.st==='wait')return '안내 기록을 찾고 있습니다…';
  if(HQ.st==='found')return `<b>${esc(HQ.date)}</b>에 확인하신 검진 안내 기록을 찾았습니다. 질환이나 약 같은 내용은 다시 적지 않아도 됩니다.`;
  if(HQ.st==='none')return '안내 기록을 찾지 못했습니다. 이어지는 질문에 답해 주세요.';return ''};
@@ -254,6 +257,7 @@ function APPSUM(L,c){
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','먹으려 하지만 씹거나 삼키기 힘들어함':'간식도 씹거나 삼키기 힘들어함','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'||A.a_s==='먹으려 하지만 씹거나 삼키기 힘들어함'?2:A.a_s==='조금만 먹음'?1:0]);
  if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 사료·간식 먹은 날':'마지막으로 스스로 사료 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
 const POPLAB={};
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hqu]');if(!b)return;A.hq_t=A.hq_t==='모름'?undefined:'모름';HQ.k='';HQ.st='';touch();after()});
 const HMED=()=>false;
 function midPrio(){return []}
 function ohItems(c,P){return [
@@ -307,11 +311,11 @@ const SECS=[
   {id:'sex',t:'sex',q:'성별',req:1},
  ]},
  {id:'hq',step:1,t:'건강검진 안내',items:()=>[
-  {id:'hq_app',t:'one',q:'병원에서 보낸 건강검진 안내 링크로 검진 구성을 미리 확인하셨나요?',req:1,c:2,o:O('예','아니요','~잘 모르겠음')},
-  {id:'hq_t',t:'text',q:'보호자 휴대폰 번호 뒤 4자리를 적어 주세요',hint:'미리 확인하신 안내 기록을 찾는 데만 씁니다.',ph:'예: 1234',req:1,ok:()=>/^\d{4}$/.test(A.hq_t||'')&&HQ.st!=='wait',w:hqTry},
+  {id:'hq_app',t:'one',q:'병원에서 보낸 건강검진 안내 링크로 검진 구성을 미리 확인하셨나요?',req:1,c:2,o:O('예','아니요')},
+  {id:'hq_t',t:'text',q:'안내 링크를 받은 휴대폰 번호 뒤 4자리를 적어 주세요',hint:'미리 확인하신 안내 기록을 찾는 데만 씁니다.',ph:'예: 1234',req:1,ok:()=>A.hq_t==='모름'||(/^\d{4}$/.test(A.hq_t||'')&&HQ.st!=='wait'),w:hqTry},
   ...(hqMsg()?[{t:'info',html:hqMsg()}]:[]),
-  {id:'hq_chg',t:'one',q:'안내를 확인하신 뒤로 달라진 점이 있나요?',hint:'새로 먹기 시작한 약, 새로 생긴 증상 등',req:1,c:2,inl:{k:'있음',id:'hq_chx',ph:'예: 지난주부터 물을 많이 마심, 피부약을 새로 먹기 시작함'},o:O('있음','없음'),w:hqFound},
-  {id:'hq_chx',t:'text',inlOf:'hq_chg',q:'달라진 내용',req:1,w:()=>hqFound()&&A.hq_chg==='있음'},
+  {id:'hq_chg',t:'one',q:'안내를 확인하신 뒤로 달라진 점이 있나요?',hint:'새로 먹기 시작한 약, 새로 생긴 증상 등',req:1,c:2,inl:{k:'있음',id:'hq_chx',ph:'예: 지난주부터 물을 많이 마심, 피부약을 새로 먹기 시작함'},o:O('있음','없음'),w:hqSkip},
+  {id:'hq_chx',t:'text',inlOf:'hq_chg',q:'달라진 내용',req:1,w:()=>hqSkip()&&A.hq_chg==='있음'},
  ]},
  {id:'base',step:2,nochip:1,w:hqBase,t:'질환과 약',items:()=>[
   {id:'dx',t:'multi',q:'진단받았거나 관리 중인 질환이 있나요?',hint:'지금은 치료하지 않는 예전 질환도 포함합니다.',req:1,o:O(...DXO)},
@@ -325,7 +329,7 @@ const SECS=[
   {id:'an',t:'one',q:'검진 뒤에 스케일링이나 수술 계획이 있나요?',req:1,c:2,o:O('있음','없음')},
  ]},
  {id:'skip',step:2,nochip:1,w:()=>!hqBase(),t:'질환과 약',items:()=>[
-  {t:'info',html:hqFound()?'미리 확인하신 안내 기록이 있어 이 단계는 넘어갑니다. 다음으로 넘어가 주세요.':'앞 페이지에서 건강검진 안내를 먼저 확인해 주세요.'},
+  {t:'info',html:hqSkip()?'미리 확인하신 안내 기록이 있어 이 단계는 넘어갑니다. 다음으로 넘어가 주세요.':'앞 페이지에서 건강검진 안내를 먼저 확인해 주세요.'},
  ]},
  {id:'prep',step:3,t:'오늘 준비',items:()=>[
   {id:'fd',t:'one',q:'마지막으로 사료나 간식을 먹은 때는 언제인가요?',hint:'물은 마셔도 괜찮습니다.',req:1,o:O(FD_OK,FD_LATE,'~기억나지 않음')},
@@ -412,7 +416,7 @@ const INL=(q,s,o)=>{if(!q.inl||!o)return '';const n=[].concat(q.inl).find(x=>x.k
   else{h+=`<div class="os${uon?' dim':''}">`+main.map(s=>opt(id,s,on(s),m)+INL(q,s,on(s))).join('')+'</div>';if(ex.length)h+=`<div class="os" style="margin-top:7px">`+ex.map(s=>opt(id,s,on(s),m)).join('')+'</div>'}}
  else if(q.t==='cal'||q.t==='range')h+=calHtml(q);
  else if(q.t==='it')h+=itHtml(q);
- else if(q.t==='text'){const open=true;h+=open?(id==='name'?`<input type="text" id="t-name" data-txt="name" placeholder="${esc(q.ph)}" value="${esc(A.name||'')}">`:id==='hq_t'?`<input type="text" id="t-hq_t" data-txt="hq_t" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" style="max-width:140px;font-size:18px;letter-spacing:2px" placeholder="${esc(q.ph)}" value="${esc(A.hq_t||'')}">`:`<textarea id="t-${id}" data-txt="${id}"${q.max?` maxlength="${q.max}"`:''} placeholder="${esc(q.ph||'')}">${esc(A[id]||'')}</textarea>`):`<button type="button" class="fold" data-open="${id}">＋ 적기</button>`}
+ else if(q.t==='text'){const open=true;h+=open?(id==='name'?`<input type="text" id="t-name" data-txt="name" placeholder="${esc(q.ph)}" value="${esc(A.name||'')}">`:id==='hq_t'?`<div class="hqrow"><input type="text" id="t-hq_t" data-txt="hq_t" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="${esc(q.ph)}" value="${A.hq_t==='모름'?'':esc(A.hq_t||'')}"><button type="button" class="hqu${A.hq_t==='모름'?' on':''}" data-hqu="1">${A.hq_t==='모름'?'✓ ':''}기억나지 않음</button></div>`:`<textarea id="t-${id}" data-txt="${id}"${q.max?` maxlength="${q.max}"`:''} placeholder="${esc(q.ph||'')}">${esc(A[id]||'')}</textarea>`):`<button type="button" class="fold" data-open="${id}">＋ 적기</button>`}
  else if(q.t==='photo')h+=`${PH.length?`<div style="display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 10px">${PH.map((p,i)=>`<span style="position:relative;width:72px;height:72px;flex:none"><img src="${p.t}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)"><button type="button" data-phx="${i}" aria-label="사진 빼기" style="position:absolute;top:-7px;right:-7px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:#17303a;color:#fff;font-size:12px;line-height:18px;padding:0;cursor:pointer">✕</button></span>`).join('')}</div>`:''}${PH.length<PHMAX?`<label for="pic" class="fold" style="display:inline-block;cursor:pointer">${phBusy?'사진을 준비하는 중…':'＋ 사진 추가'}</label><input type="file" accept="image/*" multiple id="pic" style="display:none">`:''}<p class="hint" style="margin-top:6px">${PH.length}/${PHMAX}장</p>`;
  return h+'</div>'}
 function kidHtml(s){const q=visQ(s);const box=(id,inner)=>`<div class="ks${miss===id?' miss':''}" id="q-${id}">${inner}</div>`;let h=`<div class="ch" style="margin:0 2px 8px"><span class="no">1</span><h2>아이 정보</h2></div><div class="kid">`;
@@ -506,7 +510,7 @@ function timeline(){return []}
 /* ================= 제출 전 확인 ================= */
 function zLines(){const L=[];
  L.push(['hq_app',UL.hq_app,A.hq_app||'']);
- if(hqFound())L.push(['hq_chg',UL.hq_chg,A.hq_chg==='있음'?(A.hq_chx||'있음'):A.hq_chg||'']);
+ if(hqSkip())L.push(['hq_chg',UL.hq_chg,A.hq_chg==='있음'?(A.hq_chx||'있음'):A.hq_chg||'']);
  if(hqBase()){L.push(['dx',UL.dx,(A.dx||[]).map(x=>x==='그 밖의 질환'?(A.dx_x||x):x).join(' · ')]);L.push(['md',UL.md,(A.md||[]).join(' · ')+(A.md_x?` (${A.md_x})`:'')]);L.push(['pv',UL.pv,A.pv||'']);L.push(['rc',UL.rc,(A.rc||[]).join(' · ')]);L.push(['an',UL.an,A.an||''])}
  L.push(['fd',UL.fd,A.fd||'']);L.push(['mt',UL.mt,A.mt==='있음'?(A.mt_x||'있음'):A.mt||'']);L.push(['ur',UL.ur,A.ur||'']);if(A.ur_l)L.push(['ur_l',UL.ur_l,A.ur_l]);L.push(['stl',UL.stl,A.stl||'']);if(A.gb)L.push(['gb',UL.gb,A.gb]);
  return L}
@@ -517,8 +521,9 @@ function summary(){const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0]
  {const L=[];
   if(hqFound())L.push([`검진 안내 앱 기록 있음 (${HQ.date} 작성 · 뒤 ${A.hq_t})`,0]);
   else if(hqTry()&&HQ.st==='none')L.push([`검진 안내 앱 기록 못 찾음 (뒤 ${A.hq_t||'?'})`,1]);
-  else if(A.hq_app==='아니요')L.push(['검진 안내 앱 확인 안 함',0]);
-  if(hqFound())L.push(A.hq_chg==='있음'?[`안내 확인 뒤 달라진 점: ${A.hq_chx||''}`,2]:['안내 확인 뒤 달라진 점 없음',0]);
+  else if(hqFam())L.push(['검진 안내 앱: 휴대폰 번호 기억나지 않음 — 접수에서 기록 확인',1]);
+  else if(A.hq_app===HQ_NO)L.push(['검진 안내 앱 미확인 — 검진 구성·비용 먼저 안내',2]);
+  if(hqSkip())L.push(A.hq_chg==='있음'?[`안내 확인 뒤 달라진 점: ${A.hq_chx||''}`,2]:['안내 확인 뒤 달라진 점 없음',0]);
   add('검진 안내',L)}
  if(hqBase()){const L=[];
   const dx=lst('dx').map(x=>x==='그 밖의 질환'?(A.dx_x||x):x);L.push(dx.length?[`질환: ${dx.join(', ')}`,1]:['진단받은 질환 없음',0]);
