@@ -204,7 +204,6 @@ const itS=id=>{const v=A[id];if(v==null)return '';if(v==='unk')return '미확인
 const rg=(v,tod)=>{if(!v)return '';if(v.s==='unk')return '날짜 미확인';if(v.one)return `${v.s==='b'?'2주보다 전':sd(v.s)} 시작`;const e=v.e,t=tod?' '+tod:'';if(v.s===e)return `${sd(e)}${t} 하루`;return `${v.s==='b'?'2주보다 전':sd(v.s)} 처음 → ${e==null?'':sd(e)+t+' '}마지막`.replace(/  +/g,' ')};
 const SEXS=()=>A.sex==='수컷'?(A.neu==='했어요'?'CM':'M'):A.sex==='암컷'?(A.neu==='했어요'?'SF':'F'):'';
 const AGES=()=>{if(A.yr==null||A.yr==='')return '';const y=+A.yr,m=+A.mo||0;return y?`${y}y${m?' '+m+'mo':''}`:(m?`${m}mo`:'')};
-const BASIC=()=>[A.name,A.sp,AGES(),SEXS()].filter(Boolean).join(' ');
 const INJS=()=>(A.m_inj||[]).filter(x=>x!=='주사는 없음');
 const MEDS=()=>[...INJS(),...(A.m_or||[]).filter(x=>x!=='먹는 약은 없음')].map(x=>x==='이름을 모르는 약이 있음'?'이름 모르는 약':x==='심장약·이뇨제'?'심장약 또는 이뇨제':x);
 const LVM=(arr,map,dl)=>arr.reduce((m,x)=>Math.max(m,map[x]??dl??0),0);
@@ -662,19 +661,21 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   add('예방',L)}
  {const L=[];if(A.seq)L.push([`"${A.seq}"`,1]);if(A.vid==='있음')L.push(['증상 영상 있음(진료 때 확인)',1]);if(A.memo)L.push([`"${A.memo}"`,1]);if(photos)L.push([`사진 ${photos}장`,0]);add('보호자 메모',L)}
  add('확인할 점',flags().C.map(t=>[t,0]));
- const head=`${sub.when} 제출 · 문진번호 ${sub.no} · 호흡기 문진`;
- return {head,basic:BASIC()+` · ${(A.sym||[]).join(', ')}${!sym(R4)&&bAbn()?' (+3페이지 숨 변화)':''}`,G}}
+ const head=HEADL('호흡기 문진표');
+ return {head,basic:`${(A.sym||[]).join(', ')}${!sym(R4)&&bAbn()?' (+3페이지 숨 변화)':''}`,G}}
 const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/]\d+$/.test(x))return w+a;const c=x.charCodeAt(x.length-1)-44032;return w+(c>=0&&c<11172&&c%28?a:b)};
 const end=t=>/[.]$/.test(t)?t:t+'.';
+/* 첫 줄: [피부 문진표] 콩이 9y CM · 12/27 11:06 */
+const HEADL=k=>`[${k}] `+[(A.name||'').trim(),AGES(),SEXS()].filter(Boolean).join(' ')+' · '+String(sub.when).replace(/^(\d+)\.(\d+)\([^)]*\)/,'$1/$2');
 const LVS=l=>l===3?'color:#b3261e;font-weight:700':l===2?'color:#b3261e':l===1?'font-weight:700':'';
 const popLast=()=>{const v=Object.values(popT);return v.length?v.sort().pop():''};
 function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1]).filter(Boolean)}:null}
-function sumHTML(s){let h=`<div style="color:#7d8a90;font-size:12px">${esc(s.head)}</div><div style="font-weight:700;margin:3px 0 2px">${esc(s.basic)}</div>`;
+function sumHTML(s){let h=`<div style="font-weight:700">${esc(s.head)}</div>`+(s.basic?`<div style="font-weight:700">${esc(s.basic)}</div>`:'');
  {const pr=prio();if(pr)h+=`<div style="${pr.lv==='우선 진료'?'color:#b3261e;font-weight:700':'color:#c25e00;font-weight:700'}">${pr.lv} · ${esc(pr.why.join(', '))}</div>`}
  if(popLast())h+=`<div style="color:#b3261e;font-weight:700">알림 창 표시 ${popLast()}</div>`;
  s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;h+=`<div style="margin-top:7px;line-height:1.55"><div style="color:#7d8a90;font-size:12.5px">[${esc(lab)}]</div>`+L.map(([t,l])=>`<div style="${LVS(l)}">${esc(t)}</div>`).join('')+'</div>'});
- return h+'<div style="color:#7d8a90;margin-top:8px;font-size:12px">보호자 요약 확인 후 제출</div><div>[추가문진] </div>'}
-function sumText(s){const o=[s.head,s.basic];{const pr=prio();if(pr)o.push(pr.lv+' · '+pr.why.join(', '))}if(popLast())o.push('알림 창 표시 '+popLast());s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;o.push('','['+lab+']',...L.map(([t])=>t))});o.push('','보호자 요약 확인 후 제출','[추가문진] ');return o.join('\n')}
+ return h+'<div style="color:#7d8a90;margin-top:8px;font-size:12px">보호자 요약 확인 후 제출</div><div><br></div><div>[추가 문진] </div>'}
+function sumText(s){const o=[s.head,s.basic].filter(Boolean);{const pr=prio();if(pr)o.push(pr.lv+' · '+pr.why.join(', '))}if(popLast())o.push('알림 창 표시 '+popLast());s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;o.push('','['+lab+']',...L.map(([t])=>t))});o.push('','보호자 요약 확인 후 제출','','[추가 문진] ');return o.join('\n')}
 async function copyRich(b){const s=summary();try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([sumHTML(s)],{type:'text/html'}),'text/plain':new Blob([sumText(s)],{type:'text/plain'})})]);b.textContent='서식 포함 복사됨'}
  catch(e){try{const d=document.getElementById('sumbox');const r=document.createRange();r.selectNodeContents(d);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);document.execCommand('copy');sl.removeAllRanges();b.textContent='서식 포함 복사됨'}catch(e2){b.textContent='복사가 막혀 있습니다'}}}
 async function copyPlain(b){try{await navigator.clipboard.writeText(sumText(summary()));b.textContent='글자만 복사됨'}catch(e){b.textContent='복사가 막혀 있습니다'}}
