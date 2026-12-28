@@ -22,6 +22,8 @@ h1{font-size:26px;margin:0 2px 6px}
 .f:active{border-color:var(--pri);background:#e9f3f3}
 .f .tx{flex:1}.f b{display:block;font-size:19px}.f .r{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
 .f span{display:block;font-size:14px;color:var(--mute);margin-top:4px}.f i{font-style:normal;font-size:24px;color:var(--pri)}
+.pn{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px 18px;margin-bottom:14px}.pn.miss{border-color:#b3261e}.pn label{display:block;font-size:17px;font-weight:700;margin-bottom:10px}.pn input{width:100%;font:inherit;font-size:24px;font-weight:700;letter-spacing:.5px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafa;color:inherit}.pn input:focus{outline:none;border-color:var(--pri)}.pn p{margin:9px 2px 0;font-size:14px;color:var(--mute);line-height:1.5}.pn.miss p{color:#b3261e;font-weight:600}
+.list.off .f{opacity:.45}
 .note{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.6}
 .lock{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:22px;font-size:16px;line-height:1.7}
 .pv{background:#334047;color:#fff;font-size:13px;text-align:center;padding:7px 10px}
@@ -33,7 +35,7 @@ h1{font-size:26px;margin:0 2px 6px}
 <main id="app"><p class="ld">불러오는 중…</p></main>
 <script>
 (()=>{
-const VER='202612280924',CHK='vi1pBp0KTLmvs4e10+anIvXtmyaJP7bfqF+zGOjWlbt2HNkJ',MENU=[{"id": "pain", "t": "관절 통증 평가", "r": "CBPI · CSOM", "s": "관절 통증 치료 전후 비교 · 개 CBPI, 고양이 CSOM"}, {"id": "qol", "t": "삶의 질 평가", "r": "HHHHHMM 기반", "s": "노령·만성질환 아이의 삶의 질 · Villalobos 척도 기반"}, {"id": "cog", "t": "인지기능 평가", "r": "CADES", "s": "노령견 인지기능 변화 · CADES"}],INLINE={},PREVKEY='';
+const VER='202612281157',CHK='uuh5OhLSbpSQ4KebdWeqXJt+CAYl1bz29bbnhS2WzJChruet',MENU=[{"id": "pain", "t": "관절 통증 평가", "r": "CBPI · CSOM", "s": "관절 통증 치료 전후 비교 · 개 CBPI, 고양이 CSOM"}, {"id": "qol", "t": "삶의 질 평가", "r": "HHHHHMM 기반", "s": "노령·만성질환 아이의 삶의 질 · Villalobos 척도 기반"}, {"id": "cog", "t": "인지기능 평가", "r": "CADES", "s": "노령견 인지기능 변화 · CADES"}],INLINE={},PREVKEY='';
 const app=document.getElementById('app');
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64(s)};
@@ -42,18 +44,23 @@ let ck=null;
 async function keyOf(s){return crypto.subtle.importKey('raw',b64u(s),{name:'AES-GCM'},false,['decrypt'])}
 async function dec(blob){const a=b64(blob);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},ck,a.slice(12));return new TextDecoder().decode(pt)}
 function lock(){app.innerHTML='<p class="hosp">브라운동물병원</p><div class="lock">병원 진료실 아이패드에서만 열 수 있는 페이지입니다.<br>증상별 문진표는 병원에서 안내한 QR 코드로 들어가 주세요.</div>'}
+/* 같은 번호의 지난 평가와 비교한다. 번호가 없으면 시작하지 않는다 (2026-12-28 원장) */
+const PM='같은 번호로 받은 지난 평가와 점수를 비교합니다.',pnOk=s=>String(s).replace(/[^0-9A-Za-z-]/g,'').slice(0,12);
 function menu(){
- app.innerHTML='<p class="hosp">브라운동물병원</p><h1>안내받은 평가</h1><p class="lead">진료 중에 안내한 평가를 골라 보호자에게 건네 주세요.</p><div class="list">'+
+ app.innerHTML='<p class="hosp">브라운동물병원</p><h1>안내받은 평가</h1><p class="lead">환자번호를 넣고 평가를 고른 뒤 보호자에게 건네 주세요.</p><div class="pn" id="pnb"><label for="pno">환자번호 (차트 번호)</label><input id="pno" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><p id="pnm">'+PM+'</p></div><div class="list off" id="lst">'+
   MENU.map(m=>`<button class="f" type="button" data-id="${m.id}"><div class="tx"><b>${m.t}<span class="r" style="display:inline">${m.r}</span></b><span>${m.s}</span></div><i>›</i></button>`).join('')+
   '</div><p class="note">작성이 끝나면 맨 아래 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
- app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.id)));
+ const i=document.getElementById('pno'),bx=document.getElementById('pnb'),ms=document.getElementById('pnm');
+ i.addEventListener('input',()=>{const v=pnOk(i.value);if(i.value!==v)i.value=v;document.getElementById('lst').classList.toggle('off',!v);if(v){bx.classList.remove('miss');ms.textContent=PM}});
+ app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{const v=pnOk(i.value);if(!v){bx.classList.add('miss');ms.textContent='환자번호를 먼저 넣어 주세요.';i.focus();return}openForm(b.dataset.id,v)}));
 }
-async function openForm(id){
+async function openForm(id,pno){
  app.innerHTML='<p class="ld">불러오는 중…</p>';
  try{
   const blob=INLINE[id]||(await (await fetch(id+'.enc?v='+VER,{cache:'no-cache'})).text()).trim();
   const html=await dec(blob);
-  document.open();document.write(html);document.close();
+  const M='<meta charset="utf-8">';if(!html.includes(M))throw 0;
+  document.open();document.write(html.replace(M,M+'<script>window.__PNO='+JSON.stringify(pno)+'<\/script>'));document.close();
  }catch(e){app.innerHTML='<div class="lock">평가를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</div>';setTimeout(menu,2500)}
 }
 addEventListener('hashchange',()=>location.reload());
