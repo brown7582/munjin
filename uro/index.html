@@ -25,7 +25,7 @@ html,body{overscroll-behavior-y:none}
 .q{padding-top:18px}
 a.hosp{text-decoration:none;display:inline-block}a.hosp.off{pointer-events:none}
 .nw{white-space:nowrap}
-.done.bad{border:2px solid #b3261e;background:#fdf3f1;border-radius:14px;padding:16px}.foot:empty{display:none}#foot:empty{display:none}.done.bad h2{color:#b3261e}.done.wait h2{color:var(--mute)}.rst{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:#e3f1f1;font-size:15px;line-height:1.45}.rst button{flex:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:14px;color:var(--brand);text-decoration:underline;text-underline-offset:3px;cursor:pointer}</style>
+.mjend{display:flex;align-items:center;gap:8px;margin:0 0 16px;padding:10px 14px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-size:15px;line-height:1.5}.mjend img{height:46px;width:auto;flex:none}.mjend span{margin-left:6px}.mjyet{margin:0 0 14px;padding:13px 16px;border-radius:14px;background:#fff4e5;border:1.5px solid #f0c98a;color:#7a4a00;font-size:15px;line-height:1.5}.mjyet b{display:block;font-size:18px;margin-bottom:2px}.done.ok{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:58vh;min-height:58svh;padding:26px 18px 22px;background:#fff;border:4px solid var(--brand);border-radius:24px;animation:okp .35s ease-out}.done.ok img{height:min(200px,26vh);width:auto;margin:0 0 14px}.done.ok h2{display:flex;align-items:center;gap:10px;font-size:34px;line-height:1.2;margin:0 0 8px;color:var(--brand)}.done.ok h2 i{font-style:normal;font-size:22px;width:36px;height:36px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center}.okn{font-size:18px;font-weight:700;margin:0 0 6px;word-break:keep-all}.oks{font-size:15.5px;line-height:1.6;margin:0;color:var(--mute);word-break:keep-all}.oks b{color:inherit}.oko{font-size:13.5px;color:var(--mute);margin:12px 0 0}.done.ok+*{margin-top:16px}.done.wait{text-align:center;padding:56px 12px}.done.wait~*:not(.pmsg),.done.bad~*:not(.pmsg){display:none}.spin{display:block;width:44px;height:44px;margin:0 auto 18px;border:5px solid var(--line);border-top-color:var(--brand);border-radius:50%;animation:spn 1s linear infinite}@keyframes spn{to{transform:rotate(360deg)}}@keyframes okp{from{opacity:.3;transform:scale(.94)}}@media(prefers-reduced-motion:reduce){.spin{animation-duration:3s}.done.ok{animation:none}}.done.bad{border:2px solid #b3261e;background:#fdf3f1;border-radius:14px;padding:16px}.foot:empty{display:none}#foot:empty{display:none}.done.bad h2{color:#b3261e}.done.wait h2{color:var(--mute)}.rst{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 14px;padding:11px 14px;border-radius:12px;background:#e3f1f1;font-size:15px;line-height:1.45}.rst button{flex:none;border:0;background:none;padding:6px 2px;font:inherit;font-size:14px;color:var(--brand);text-decoration:underline;text-underline-offset:3px;cursor:pointer}</style>
 </head>
 <body>
 <style>
@@ -373,7 +373,7 @@ const SECS=[
  ]},
  {id:'etc',step:4,t:'그 밖에 전할 내용',items:()=>[
   {id:'memo',t:'text',q:'진료 전에 전하고 싶은 내용이 있으면 적어 주세요',opt:1,ph:'앞에서 다 적지 못한 내용이나 병원에 따로 전할 내용'},
-  {id:'pic',t:'photo',q:'사진 올리기 (최대 10장)',hint:'소변이 묻은 패드나 모래, 검사 결과지 등 다른 병원에서 받은 서류 사진을 올릴 수 있습니다. 동영상은 병원 카카오톡 채널로 보내 주세요.'},
+  {id:'pic',t:'photo',q:'사진 올리기 (최대 10장)',hint:'소변이 묻은 패드나 모래, 검사 결과지 등 다른 병원에서 받은 서류 사진을 올릴 수 있습니다.'},
  ]},
 ];
 function UVOL(){const c=sp()==='c';return {id:'u_vol',t:'one',q:'하루 동안 본 소변의 전체 양은 평소와 비교해 어떤가요?',hint:c?'하루 동안 치운 소변 덩어리를 모두 합쳐 생각해 주세요.':'패드나 바닥이 젖은 정도를 하루 동안 모두 합쳐 생각해 주세요.',req:1,c:3,o:O('증가','평소와 비슷함','감소','~잘 모르겠음')}}
@@ -502,7 +502,7 @@ function render(keep){prune();{const hp=document.getElementById('hosp');if(hp)hp
  document.getElementById('steps').innerHTML=STEPS.map((_,i)=>`<i class="${i<=Math.min(step,4)?'on':''}"></i>`).join('');
  document.getElementById('stp').textContent=step<5?`${step+1} / 5 · ${STEPS[step]}`:mjTop();
  let h='';
- if(step<4){const no=secNo();if(step===0)h+='<p class="lead">진료 목적으로만 쓰는 병원 문진표입니다. 보호자 이름·연락처는 받지 않습니다. 아는 만큼만 골라 주세요.<br><span class="rq">*</span> 표시 항목에 답하면 다음 단계로 넘어갈 수 있습니다.</p>';
+ if(step<4){const no=secNo();if(step===0)h+='<p class="lead">진료 목적으로만 쓰는 병원 문진표입니다. 보호자 이름·연락처는 받지 않습니다. 아는 만큼만 골라 주세요.<br><span class="rq">*</span> 표시 항목에 답하면 다음 단계로 넘어갈 수 있습니다.</p><div class="mjend"><img src="../img/ok-dog.webp" alt="웃는 강아지 그림"><img src="../img/ok-cat.webp" alt="웃는 고양이 그림"><span>마지막에 <b>이 그림이 나오면</b><br>제출이 끝난 것입니다.</span></div>';
   h+=ambHtml();SECS.forEach(s=>{if(s.step===step+1&&secVis(s))h+=cardHtml(s,no[s.id])});
   const fm=firstMiss(step+1);
   f.innerHTML=`${miss?'<div class="msg">답하지 않은 항목이 있습니다.</div>':''}<div class="bs">${step>0?'<button class="btn ghost" id="prev">이전</button>':''}<button class="btn${fm?' off':''}" id="next" aria-disabled="${!!fm}">${zBack?'확인 화면으로':step===3?'작성 내용 확인':'다음'}</button></div>`}
@@ -592,7 +592,7 @@ function zLines(){const L=[];
  L.push(['oh','다른 병원·약',(A.oh||[]).join(' · ')]);
  L.push(['ex','최근 2주',(A.ex||[]).join(' · ')]);
  return L}
-function zHtml(){return `<section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
+function zHtml(){return `<div class="mjyet" role="note"><b>아직 제출되지 않았습니다</b><span>내용을 확인한 뒤 맨 아래 「확인하고 제출하기」를 눌러 주세요.</span></div><section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(t)}</button>`).join('')}</section>`}
 
 /* ================= 차트 요약: [글, 단계] 0 일반 · 1 굵게 · 2 굵은 빨강(최대 4) ================= */
 function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0])]);
@@ -692,11 +692,12 @@ const SHEET='https://script.google.com/macros/s/AKfycbzTE9RKlPi2Ttftzr4fKg31DllJ
 /* 전송 상태: ing 보내는 중 · ok 시트에 저장됨 · fail 실패(다시 보내기) */
 let mjS='',mjN=0,mjSlow=0;
 function mjSentHtml(){if(mjS==='fail')return `<div class="done bad" role="alert"><h2>아직 전송되지 않았습니다</h2><p class="lead" style="margin:4px 0 12px">작성하신 내용은 그대로 있습니다. 인터넷 연결을 확인한 뒤 다시 보내 주세요.</p><button type="button" class="btn" id="resend">다시 보내기</button><p class="tm">계속 전송되지 않으면 접수 데스크에 말씀해 주세요.</p></div>`;
- if(mjS==='ing')return `<div class="done wait" role="status"><h2>문진표를 보내고 있습니다</h2><p class="lead" style="margin:4px 0 0">${mjSlow?'조금 더 걸리고 있습니다. ':''}전송이 끝날 때까지 이 화면을 닫지 말아 주세요.</p></div>`;
- return `<div class="done" role="status"><h2>문진표가 제출되었습니다</h2><p class="lead" style="margin:4px 0 0">문진번호 <b>${sub.no}</b> · 순서가 되면 대기 화면에서 진료실을 안내합니다.</p></div>`}
+ if(mjS==='ing')return `<div class="done wait" role="status"><i class="spin" aria-hidden="true"></i><h2>문진표를 보내고 있습니다</h2><p class="lead" style="margin:4px 0 0">${mjSlow?'조금 더 걸리고 있습니다. ':''}${sp()==='c'?'고양이':'강아지'} 그림이 나올 때까지 이 화면을 닫지 말아 주세요.</p></div>`;
+ const c=sp()==='c',nm=(A.name||'').trim(),care=typeof careHtml==='function';
+ return `<div class="done ok" role="status"><img src="../img/ok-${c?'cat':'dog'}.webp" alt=""><h2><i aria-hidden="true">✓</i>제출 완료</h2><p class="okn">${nm?esc(nm)+'의 ':''}문진표가 병원에 전달되었습니다.</p><p class="oks">순서가 되면 대기 화면에서 진료실을 안내합니다.<br>${care?'아래의 <b>수술 후 안내</b>를 저장해 두십시오.':'이제 이 창을 닫으셔도 됩니다.'}</p><p class="oko">문진번호 ${sub.no}</p></div>`}
 const mjTop=()=>mjS==='ok'?'제출 완료':mjS==='fail'?'전송되지 않음':'보내는 중';
 const mjFoot=()=>mjS==='ok'?'<div class="bs"><button class="btn ghost" id="again">다른 문진표 작성하기</button></div>':'';
-function mjSet(v){mjS=v;const e=document.querySelector('.done');if(e){e.outerHTML=mjSentHtml();document.getElementById('foot').innerHTML=mjFoot();document.getElementById('stp').textContent=mjTop()}mjSave()}
+function mjSet(v){mjS=v;const e=document.querySelector('.done');if(e){e.outerHTML=mjSentHtml();document.getElementById('foot').innerHTML=mjFoot();document.getElementById('stp').textContent=mjTop();if(v==='ok')window.scrollTo(0,0)}mjSave()}
 function send(again){if(!sub)return;const my=++mjN;let body;try{const age=A.yr!=null&&A.yr!==''?(+A.yr?A.yr+'살':(+A.mo?A.mo+'개월':'')):'';body=JSON.stringify({sp:A.sp||'',name:(A.name||'').trim(),age,kind:'비뇨기',summary:sumText(summary()),html:sumHTML(summary()),raw:{A,no:sub.no,sec:sub.sec},photos:PH.map(p=>p.d)});}catch(e){mjSet('fail');return}
  if(window.__noSend){window.__sent=body;mjSet('ok');return}
  mjSlow=0;mjSet('ing');const slow=setTimeout(()=>{if(my===mjN&&mjS==='ing'){mjSlow=1;mjSet('ing')}},12000);
@@ -722,7 +723,7 @@ window.addEventListener('popstate',e=>{const s=e.state;if(!s||!s.mj)return;mjD=s
  if(sub){if(mjS==='ok'&&!window.__staff)location.href='../';return}
  miss=null;mjRst=0;zBack=!!s.z;stamp();step=s.step;render();window.scrollTo(0,0)});
 const mmss=s=>`${Math.floor(s/60)}분 ${Math.round(s%60)}초`;
-function doneHtml(){return `${mjSentHtml()}${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
+function doneHtml(){return `${mjSentHtml()}${(()=>{const p=prio();return p&&p.msg&&p.msg.length?'<div class="pmsg" style="margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff4e5;color:#7a4a00;font-weight:600;line-height:1.5">'+p.msg.map(esc).join('<br>')+'</div>':''})()}
 <div class="guide"><h3>진료는 이렇게 진행됩니다</h3><ul><li>진찰 후 필요한 검사를 말씀드립니다.</li><li>검사로 확인된 내용과 확인되지 않은 부분을 설명드립니다. 필요한 경우 추가 검사가 가능한 병원으로 연결해 드립니다.</li></ul></div>
 ${window.__staff?`<div class="staff"><h3>직원용 차트 요약 (미리보기에서만 보입니다)</h3><div class="sum" id="sumbox">${sumHTML(summary())}</div>
 <div class="cpb"><button class="btn" id="cpRich">서식 포함 복사</button><button class="btn ghost" id="cpPlain">글자만 복사</button></div>
