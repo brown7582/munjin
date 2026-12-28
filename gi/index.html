@@ -212,6 +212,11 @@ function APPSUM(L,c){
  if(A.fast&&A.fast!=='없음')L.push(isU(A.fast)?['이후 금식 여부 미확인',0]:[`이후 일부러 금식: ${A.fast}`,1]);
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','먹으려 하지만 씹거나 삼키기 힘들어함':'간식도 씹거나 삼키기 힘들어함','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'||A.a_s==='먹으려 하지만 씹거나 삼키기 힘들어함'?2:A.a_s==='조금만 먹음'?1:0]);
  if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 사료·간식 먹은 날':'마지막으로 스스로 사료 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
+/* 문진표끼리 맞춘 '우선 확인' 조건 (2026-12-28 원장: 37·38·39·41·51번) */
+const HRX=/혈압 ?약|수면제|탈모 ?약|미녹시딜|프로페시아|피나스테리드/;
+const REPX=['발정이 있었음','평소 발정 때와 다른 출혈이나 분비물이 있었음','생식기에서 피나 고름 같은 분비물이 나옴'];
+const CATNO=(amt,last)=>last!=null&&last!=='unk'&&dayN(last)>=2?'고양이 하루 넘게 먹지 않음':amt==='관심이 없고 전혀 먹지 않음'?'고양이 마지막 식사 전혀 먹지 않음':'';
+const ENDO=(v,e,g)=>{const z=A.dz_x||'',d=[(has('m_inj','인슐린')||has('m_or','먹는 당뇨약')||/당뇨/.test(z))&&'당뇨',(has('m_or','쿠싱 약')||/쿠싱|부신 ?피질 ?기능 ?항진/.test(z))&&'쿠싱',/애디슨|에디슨|부신 ?피질 ?기능 ?저하/.test(z)&&'애디슨'].filter(Boolean),s=[v&&'구토',e&&'섭취 감소',g&&'활력 저하'].filter(Boolean);return d.length&&s.length?d.join('·')+' + '+s.join('·'):''};
 function ohItems(c,P){return [
   {id:'oh',t:'multi',q:P.q||'다른 병원 진료와 관련해 해당하는 것이 있나요?',hint:'우리 병원에서 받은 진료·약·검사는 빼고 골라 주세요.',req:1,o:P.opts||O(OH1,OH2+'|지금 관리 중이거나 예전에 진단받은 질환',OH3+'|최근 2주 안에 중단한 약 포함, 구충제·영양제 제외',OH4,'!해당 없음')},
   {id:'ov_d',t:'cal',q:'그 병원에서 마지막으로 진료받은 날은 언제인가요?',w:ovY,req:1},
@@ -253,30 +258,43 @@ const ADOPT=true;
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임'].some(x=>has('home',x));
 const BLOODV=['빨간 피','검붉거나 검은 것이 보임'],BLOODS=['빨간 피가 조금 묻거나 섞임','빨간 피가 많이 섞임','검고 끈적함'];
 const bleed=()=>BLOODV.some(x=>has('v_c',x))||BLOODS.some(x=>has('s_b',x));
-const uriPlace=()=>sym(STL)&&sUo()?'stl':(mCat()&&sym(VOM)&&(engLow()||painAny())?'belly':null);
+const uriPlace=()=>sym(STL)&&sUo()?'stl':((mCat()&&sym(VOM)&&(engLow()||painAny()))||(sp()==='c'&&(appLow()||sym(ANO))&&engBad())?'belly':null);
 /* 먹은 시각 */
 const hTxt=h=>h==='unk'?'시간 기억나지 않음':h==null?'':`${h<12?'오전':'오후'} ${(h%12)||12}시쯤`;
 const itH=id=>{const ap=A[id+'__ap'],h=A[id+'__h'];if(h==='unk')return 'unk';if(ap&&typeof h==='number')return (ap==='오후'?12:0)+(h%12);return null};
 const agoTxt=(k,h)=>{if(typeof k!=='number'||typeof h!=='number')return '';const t=dOf(k);t.setHours(h,0,0,0);const d=(Date.now()-t)/3600000;if(d<0)return '';return d<48?`약 ${Math.max(1,Math.round(d))}시간 전`:`약 ${Math.round(d/24)}일 전`};
 const itTxt=id=>{const v=A[id];if(v==null)return '';if(v==='unk')return '날짜 기억나지 않음';if(v==='b')return '7일보다 전'+(A[id+'__x']?`("${A[id+'__x']}")`:'');const h=itH(id);const ag=agoTxt(v,h);return `${mdc(v)}${h!=null?' '+hTxt(h):''}${ag?' — '+ag:''}`};
 const itFuture=id=>{const v=A[id],h=itH(id);return v===0&&typeof h==='number'&&h>new Date().getHours()};
-const ING_RX=[['실·끈',/치실|(^|[^가-힣])실(을|이|은|밥|뭉치|타래|같|[^가-힣]|$)|(^|[^끈])끈(?![적끈])|리본|고무줄|머리끈|털실/],['건전지·자석',/건전지|배터리|자석/],['초콜릿',/초콜릿|초코|카카오/],['자일리톨',/자일리톨|무설탕/],['포도·건포도',/포도(?!당)/],['양파·마늘·파',/양파|마늘|대파|쪽파|부추/],['마카다미아',/마카다미아/],['커피·카페인',/커피|카페인|에너지 ?(음료|드링크)/],['담배·니코틴',/담배|꽁초|니코틴/],['사람 약',/사람 ?약|진통제|해열제|감기약|타이레놀|이부프로펜|아세트아미노펜|알약/],['쥐약·세제·살충제',/쥐약|살서제|세제|락스|살충제|부동액|방충제|나프탈렌/],['백합',/백합|릴리/]];
-const FBL=['실·끈','건전지·자석'];
+const ING_RX=[['실·끈',/치실|(^|[^가-힣])실(을|이|은|밥|뭉치|타래|같|[^가-힣]|$)|(^|[^끈])끈(?![적끈])|리본|고무줄|머리끈|털실/],['건전지·자석',/건전지|배터리|자석|(코인|단추|수은|버튼|동전|리튬|알카라인|알칼리) ?전지|(^|[^가-힣])전지(?! ?(분유|가위|우유))/],['바늘·낚시 도구',/바늘|낚시|낚싯|압정|옷핀/],['초콜릿',/초콜릿|초코|쵸코|쪼코|쪼꼬|카카오/],['자일리톨',/자일리톨|무설탕/],['포도·건포도',/포도(?!당)|샤인 ?머스|머스캣|머스켓|거봉|캠벨/],['양파·마늘·파',/양파|마늘|대파|쪽파|실파|파김치|부추|(^|[^가-힣])파([^가-힣]|$)/],['마카다미아',/마카다미아/],['커피·카페인',/커피|카페인|에너지 ?(음료|드링크)/],['담배·니코틴',/담배|꽁초|니코틴/],['사람 약',/사람 ?약|진통제|해열제|감기약|타이레놀|이부프로펜|아세트아미노펜|알약|소염제|애드빌|게보린|펜잘|탁센|이지엔|부루펜|낙센|나프록센|아스피린|판콜|판피린|콜대원|테라플루|써스펜|이브퀵/],['쥐약·세제·살충제',/쥐약|쥐 ?잡는|살서제|세제|락스|살충제|부동액|방충제|나프탈렌|제초제|농약|표백제|달팽이 ?약|개미 ?약|바퀴 ?(벌레 ?)?약|좀약/],['백합',/백합|릴리/]];
+const FBL=['실·끈','건전지·자석','바늘·낚시 도구'];
+/* 토한 것·변에서 본 것을 적은 칸도 함께 살핀다. 색이나 모양을 빗댄 말은 뺀다 */
+const seenT=()=>[A.v_cx,A.s_bx].filter(Boolean).join(' / ').replace(/(초콜릿|초코|커피) ?(색|빛|찌꺼기|가루 ?같)\S*|실 ?(같|처럼)\S*/g,' ');
+const rxHit=t=>ING_RX.filter(([l,r])=>(l!=='백합'||sp()==='c')&&r.test(t)).map(([l])=>l);
+const ingAll=()=>[...(sym(ING)&&ingEv()?ingHit():[]),...rxHit(seenT())];
+const ingMid=()=>sym(ING)&&ingEv()&&HRX.test(A.ing_x||'');
 /* 경고 창: 먹은 지 3일 이내이거나 지금 증상이 있을 때 */
 const ingSx=()=>vomReal()||sym(VOM)||sym(STL)||sym(ANO)||sym(PAIN)||engLow()||appLow();
 const ingNow=()=>(typeof A.ing_d==='number'&&A.ing_d<=3)||ingSx();
-const ingK=()=>!sym(ING)||!ingEv()?[]:[ingHit().some(x=>!FBL.includes(x))&&'ing',ingHit().some(x=>FBL.includes(x))&&'fb'].filter(Boolean);
+const ingK=()=>{const h=ingAll();return [h.some(x=>!FBL.includes(x))&&'ing',h.some(x=>FBL.includes(x))&&'fb'].filter(Boolean)};
+const infect=()=>(young()||A.adopt)&&['펫샵·분양업체','보호소·구조·임시보호'].includes(A.origin)&&A.vac!=='다 맞음'&&(vomReal()||sym(STL)||sym(ANO)||appLow()||engLow());
+const eatDn=()=>appLow()||sym(ANO);
 const eatNo=()=>['평소의 1/4 이하','관심은 보이지만 거의 먹지 않음','관심이 없고 전혀 먹지 않음'].includes(A.app);
 const URNO='몇 방울만 나오거나 나오지 않음';
 const bleedBig=()=>has('v_c','검붉거나 검은 것이 보임')||(has('v_c','빨간 피')&&A.v_bq==='많이 섞이거나 피만 나옴')||has('s_b','검고 끈적함')||has('s_b','빨간 피가 많이 섞임');
-function midPrio(){const m=[];
+function midPrio(){const m=[];const c=sp()==='c';
+ if(!c&&bigB()&&!popKeys().includes('gdv'))m.push(['위확장·염전 확인','배가 갑자기 커졌다면 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']);
+ if(infect())m.push(['전염병 확인(대기 공간 분리)']);
  if(ingK().length&&!ingNow())m.push([ingK().map(k=>POPLAB[k]).join(', ')+(A.ing_d==='unk'?' (날짜 모름)':' (3일 지남)'),'먹은 것에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']);
+ if(ingMid()&&!ingK().length)m.push(['사람 처방약 섭취','먹은 것에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']);
  if(A.gum==='하얀색'&&!engBad())m.push(['잇몸·혀 하얀색(빈혈 의심)']);
  if(A.gum==='옅은 분홍색'&&engBad())m.push(['잇몸·혀 창백 + 활력 저하']);
  if(A.jau==='있음')m.push(['황달 의심']);
  if(bleedBig())m.push(['출혈 의심']);
  if(A.uri===URNO&&!popKeys().includes('mcat'))m.push(['소변이 거의 안 나옴']);
- if((has('m_inj','인슐린')||has('m_or','먹는 당뇨약'))&&eatNo())m.push(['당뇨 약 사용 중 섭취 감소']);
+ if(c&&eatDn()&&engBad()&&isU(A.uri))m.push(['소변 확인 필요(방광 확인)']);
+ if(c&&CATNO(A.app,A.a_l))m.push([CATNO(A.app,A.a_l)]);
+ if(fInt()&&(REPX.some(x=>has('rep',x))||A.wat==='증가'))m.push(['자궁축농증 확인']);
+ {const e=ENDO(vomReal(),eatDn(),engLow());if(e)m.push([e])}
  return m}
 const ingHit=()=>{const t=A.ing_x||'';return ING_RX.filter(([l,r])=>(l!=='백합'||sp()==='c')&&r.test(t)).map(([l])=>l)};
 
@@ -693,7 +711,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
  /* 먹은 것 */
  if(sym(ING)){const L=[];const hit=ingHit();
   if(A.ing_ev)L.push([ingSus()?'먹었을 가능성만 있음(목격·흔적 없음)':`근거: ${A.ing_ev.join(', ')}`,ingEv()?1:0]);
-  if(A.ing_x)L.push([`"${A.ing_x}"${hit.length?' — '+hit.join('·'):''}`,hit.length?(ingEv()?3:2):ingEv()?2:1]);
+  if(A.ing_x)L.push([`"${A.ing_x}"${hit.length?' — '+hit.join('·'):ingMid()?' — 사람 처방약':''}`,hit.length?(ingEv()?3:2):ingEv()?2:1]);
   if(ingSus()){if(A.ing_r)L.push([`닿을 수 있는 곳: ${A.ing_r}`,0]);if(A.ing_h)L.push([`평소 주워 먹거나 물어뜯음: ${A.ing_h}`,0])}
   add('먹은 것',L)}
  /* 배 */
@@ -707,7 +725,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   APPSUM(L,c);
   if(A.wat)L.push(isU(A.wat)?['물 마시는 양 미확인',0]:[{'평소와 비슷함':'물 평소와 비슷','증가':'물 마시는 양 증가','감소':'물 마시는 양 감소','거의 마시지 않음':'물 거의 안 마심'}[A.wat],A.wat==='거의 마시지 않음'?2:A.wat==='평소와 비슷함'?0:1]);
   if(A.dch)L.push(has('dch','해당 없음')?['증상 전 2주 다르게 먹은 것 없음',0]:isU(A.dch)?['증상 전 2주 먹은 것 미확인',0]:[`증상 전 2주: ${A.dch.join(', ')}`,has('dch','익히지 않은 고기나 생선을 먹음')?2:1]);
-  if(A.uri)L.push(isU(A.uri)?['소변 미확인',mCat()?2:0]:[`소변 ${A.uri}`,A.uri==='몇 방울만 나오거나 나오지 않음'?3:A.uri==='평소보다 적게 나옴'?2:0]);
+  if(A.uri)L.push(isU(A.uri)?['소변 미확인',c?2:0]:[`소변 ${A.uri}`,A.uri==='몇 방울만 나오거나 나오지 않음'?3:A.uri==='평소보다 적게 나옴'?2:0]);
   if(A.jau)L.push(isU(A.jau)?['황달 미확인',0]:A.jau==='있음'?['눈 흰자·잇몸 노랗게 보임',3]:['황달 없음',0]);
   if(A.gum)L.push(isU(A.gum)?['잇몸 색 미확인',0]:A.gum==='색소가 많아 구분하기 어려움'?['잇몸 색소가 많아 색 구분 어려움',0]:A.gum==='분홍색'?['잇몸·혀 분홍',0]:A.gum==='옅은 분홍색'?['잇몸·혀 옅은 분홍(창백)',2]:[`잇몸·혀 ${A.gum}`,3]);
   if(A.rep)L.push(isU(A.rep)?['최근 2개월 발정·분비물 미확인',0]:has('rep','해당 없음')?['최근 2개월 발정·분비물 없음',0]:[`최근 2개월: ${A.rep.join(', ')}`,fInt()&&(vomReal()||sysLow||A.wat==='증가')?3:2]);

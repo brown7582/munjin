@@ -235,8 +235,15 @@ function midPrio(){const m=[];const P=popKeys();
  if(has('c_o','피가 묻거나 섞여 나옴'))m.push(['기침에 피가 섞임']);
  if((hard()||catOpen())&&isU(A.b_now))m.push(['집에서 숨쉬기 힘들어 보임(지금 상태 미확인)']);
  else if(A.b_now===BSLOW)m.push(['지금도 숨이 빠름']);
+ else if((hard()||catOpen())&&A.b_now==='지금은 평소처럼 숨을 쉼')m.push(['집에서 숨쉬기 힘들어 보임']);
+ if(A.b_rr==='40회 이상'||(heart()&&A.b_rr==='30–39회'))m.push([`잘 때 호흡 ${A.b_rr}`]);
  return m}
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임','약국에서 산 동물 기침약을 먹임'].some(x=>has('home',x));
+/* 문진표끼리 맞춘 '우선 확인' 조건 (2026-12-28 원장: 37·38·39·41·51번) */
+const HRX=/혈압 ?약|수면제|탈모 ?약|미녹시딜|프로페시아|피나스테리드/;
+const REPX=['발정이 있었음','평소 발정 때와 다른 출혈이나 분비물이 있었음','생식기에서 피나 고름 같은 분비물이 나옴'];
+const CATNO=(amt,last)=>last!=null&&last!=='unk'&&dayN(last)>=2?'고양이 하루 넘게 먹지 않음':amt==='관심이 없고 전혀 먹지 않음'?'고양이 마지막 식사 전혀 먹지 않음':'';
+const ENDO=(v,e,g)=>{const z=A.dz_x||'',d=[(has('m_inj','인슐린')||has('m_or','먹는 당뇨약')||/당뇨/.test(z))&&'당뇨',(has('m_or','쿠싱 약')||/쿠싱|부신 ?피질 ?기능 ?항진/.test(z))&&'쿠싱',/애디슨|에디슨|부신 ?피질 ?기능 ?저하/.test(z)&&'애디슨'].filter(Boolean),s=[v&&'구토',e&&'섭취 감소',g&&'활력 저하'].filter(Boolean);return d.length&&s.length?d.join('·')+' + '+s.join('·'):''};
 function ohItems(c,P){return [
   {id:'oh',t:'multi',q:P.q||'다른 병원 진료와 관련해 해당하는 것이 있나요?',hint:'우리 병원에서 받은 진료·약·검사는 빼고 골라 주세요.',req:1,o:P.opts||O(OH1,OH2+'|지금 관리 중이거나 예전에 진단받은 질환',OH3+'|최근 2주 안에 중단한 약 포함, 구충제·영양제 제외',OH4,'!해당 없음')},
   {id:'ov_d',t:'cal',q:'그 병원에서 마지막으로 진료받은 날은 언제인가요?',w:ovY,req:1},
@@ -509,7 +516,7 @@ const isHist=id=>['rec','rec_dx','h_vet','ov_d','ov_t','ov_m','m_or','m_st','vac
 function maybeToast(id){if(!(unkList().length>=3||CORE.includes(id)))return;toast(isHist(id)?MSG_HIS:MSG_OBS)}
 function toast(msg){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=msg;d.classList.remove('out');clearTimeout(toastT);toastT=setTimeout(()=>{d.classList.add('out');setTimeout(()=>{if(d.classList.contains('out'))d.remove()},500)},3000)}
 function unkList(){const L=[];SECS.forEach(s=>{if(!secVis(s))return;visQ(s).forEach(q=>{const v=A[q.id];let u=false;if(typeof v==='string')u=UNK.includes(v)||v==='unk';else if(Array.isArray(v))u=v.some(x=>UNK.includes(x));else if(v&&typeof v==='object')u=v.s==='unk';if(u)L.push(UL[q.id]||q.q)})});return L}
-let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');if(hard()&&bNow())k.push('dysp');if(catOpen()&&bNow())k.push('open');if(A.gum==='보라색')k.push('cy');if(A.gum==='하얀색'&&engBad())k.push('pale');return k}
+let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');if(bNow())k.push('dysp');if(catOpen()&&bNow())k.push('open');if(A.gum==='보라색')k.push('cy');if(A.gum==='하얀색'&&engBad())k.push('pale');return k}
 function showPop(){if(document.getElementById('pop'))return;const d=document.createElement('div');d.id='pop';d.className='pop';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.innerHTML='<div class="popb"><h3>먼저 확인이 필요한 내용이 있습니다</h3><p>작성을 잠시 멈추고, 접수 데스크에 바로 말씀해 주세요.</p><button type="button" class="btn" id="popok">확인했습니다</button></div>';document.body.appendChild(d);document.getElementById('popok').focus()}
 let popOn={};function checkPop(){const ks=popKeys();Object.keys(popOn).forEach(k=>{if(!ks.includes(k))delete popOn[k]});const nw=ks.filter(k=>!popOn[k]);if(nw.length){const n=new Date(),hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;nw.forEach(k=>{popOn[k]=1;popT[k]=hm});showPop()}}
 function after(){touch();prune();stampFlags();checkPop();if(miss){const q=findQ(miss);if(q&&done(q))miss=null}render(true)}

@@ -236,13 +236,17 @@ function APPSUM(L,c){
  if(A.fast&&A.fast!=='없음')L.push(isU(A.fast)?['이후 금식 여부 미확인',0]:[`이후 일부러 금식: ${A.fast}`,1]);
  if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','먹으려 하지만 씹거나 삼키기 힘들어함':'간식도 씹거나 삼키기 힘들어함','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'||A.a_s==='먹으려 하지만 씹거나 삼키기 힘들어함'?2:A.a_s==='조금만 먹음'?1:0]);
  if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 사료·간식 먹은 날':'마지막으로 스스로 사료 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
-const POPLAB={eng:'기립 불가·반응 저하',cy:'청색증',dysp:'호흡곤란',pale:'창백 + 활력 저하·쓰러짐·호흡 이상',mcat:'요도 폐색 의심'};
+const ING_RX=[['실·끈',/치실|(^|[^가-힣])실(을|이|은|밥|뭉치|타래|같|[^가-힣]|$)|(^|[^끈])끈(?![적끈])|리본|고무줄|머리끈|털실/],['건전지·자석',/건전지|배터리|자석|(코인|단추|수은|버튼|동전|리튬|알카라인|알칼리) ?전지|(^|[^가-힣])전지(?! ?(분유|가위|우유))/],['바늘·낚시 도구',/바늘|낚시|낚싯|압정|옷핀/],['초콜릿',/초콜릿|초코|쵸코|쪼코|쪼꼬|카카오/],['자일리톨',/자일리톨|무설탕/],['포도·건포도',/포도(?!당)|샤인 ?머스|머스캣|머스켓|거봉|캠벨/],['양파·마늘·파',/양파|마늘|대파|쪽파|실파|파김치|부추|(^|[^가-힣])파([^가-힣]|$)/],['마카다미아',/마카다미아/],['커피·카페인',/커피|카페인|에너지 ?(음료|드링크)/],['담배·니코틴',/담배|꽁초|니코틴/],['사람 약',/사람 ?약|진통제|해열제|감기약|타이레놀|이부프로펜|아세트아미노펜|알약|소염제|애드빌|게보린|펜잘|탁센|이지엔|부루펜|낙센|나프록센|아스피린|판콜|판피린|콜대원|테라플루|써스펜|이브퀵/],['쥐약·세제·살충제',/쥐약|쥐 ?잡는|살서제|세제|락스|살충제|부동액|방충제|나프탈렌|제초제|농약|표백제|달팽이 ?약|개미 ?약|바퀴 ?(벌레 ?)?약|좀약/],['백합',/백합|릴리/]];
+const FBL=['실·끈','건전지·자석','바늘·낚시 도구'];
+const toxK=()=>{if(!toxS())return [];const h=ING_RX.filter(([l,r])=>(l!=='백합'||sp()==='c')&&r.test(A.ex_x||'')).map(([l])=>l);return [h.some(x=>!FBL.includes(x))&&'ing',h.some(x=>FBL.includes(x))&&'fb'].filter(Boolean)};
+const toxPop=()=>eatLow()||engLow()||has('wx',XV)?toxK():[];
+const POPLAB={ing:'독성 물질 섭취',fb:'실·건전지 등 이물 섭취',eng:'기립 불가·반응 저하',cy:'청색증',dysp:'호흡곤란',pale:'창백 + 활력 저하·쓰러짐·호흡 이상',mcat:'요도 폐색 의심'};
 const HMED=()=>['집에 있던 사람 약을 먹임','예전에 처방받은 동물 약을 먹임'].some(x=>has('home',x));
 const paleBad=()=>A.gum===GW&&(ENGBAD.includes(A.eng)||has('wx',FALL)||has('br',BRF)||has('br',BRA));
 const infect=()=>(young()||A.adopt)&&['펫샵·분양업체','보호소·구조·임시보호'].includes(A.origin)&&A.vac!=='다 맞음'&&(amtLow()||engLow()||has('wx',XV)||has('wx',XD));
 function midPrio(){const m=[];const c=sp()==='c';
  if(infect())m.push(['전염병 확인(대기 공간 분리)','다른 아이들과 떨어져 기다릴 수 있도록 접수 데스크에 알려 주세요.']);
- if(toxS())m.push(['독성 물질 섭취','먹은 것에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']);
+ if(toxS()&&!toxPop().length)m.push(['독성 물질 섭취','먹은 것에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']);
  if(A.gum===GW&&!paleBad())m.push(['잇몸·혀 하얀색(빈혈 의심)']);
  if(A.gum===GP&&ENGBAD.includes(A.eng))m.push(['잇몸·혀 창백 + 활력 저하']);
  if(A.gum===GY)m.push(['황달 의심']);
@@ -251,13 +255,19 @@ function midPrio(){const m=[];const c=sp()==='c';
  if(has('wx_u',URED))m.push(['붉거나 갈색 소변']);
  if(has('wx_u',UNO)&&!popKeys().includes('mcat'))m.push(['소변이 거의 안 나옴']);
  if(!popKeys().includes('dysp')){if(brBad()&&A.br_n!=null)m.push([A.br_n==='지금은 평소처럼 숨을 쉼'?'집에서 숨쉬기 힘들어 보임':isU(A.br_n)?'집에서 숨쉬기 힘들어 보임(지금 상태 미확인)':'지금도 숨이 빠름']);else if(has('br',BRF))m.push(['쉴 때 숨이 빠름'])}
- if(c&&(A.amt==='관심이 없고 전혀 먹지 않음'||(A.le!=null&&A.le!=='unk'&&dayN(A.le)>=2)))m.push(['고양이 하루 넘게 먹지 않음']);
- if(fInt()&&(has('rep','발정이 있었음')||has('rep','평소 발정 때와 다른 출혈이나 분비물이 있었음')||has('rep','생식기에서 피나 고름 같은 분비물이 나옴')||A.wat==='증가'))m.push(['자궁축농증 확인']);
- if(DIAB()&&['평소의 1/4 이하','관심은 보이지만 거의 먹지 않음','관심이 없고 전혀 먹지 않음'].includes(A.amt))m.push(['당뇨 약 사용 중 섭취 감소']);
+ if(c&&amtLow()&&ENGBAD.includes(A.eng)&&isU(A.u_vol)&&!has('wx_u',UNO))m.push(['소변 확인 필요(방광 확인)']);
+ if(c&&CATNO(A.amt,A.le))m.push([CATNO(A.amt,A.le)]);
+ if(fInt()&&(REPX.some(x=>has('rep',x))||A.wat==='증가'))m.push(['자궁축농증 확인']);
+ {const e=ENDO(has('wx',XV),amtLow(),engLow());if(e)m.push([e])}
  if(hwW()&&HWGAP.includes(A.hw)&&(has('wx_u',URED)||has('wx',FALL)))m.push(['심장사상충 확인']);
  if(tsAn())m.push(['최근 검사 빈혈']);
  else if(A.ts_r===TSO&&engLow())m.push(['최근 검사 이상 + 활력 저하']);
  return m}
+/* 문진표끼리 맞춘 '우선 확인' 조건 (2026-12-28 원장: 37·38·39·41·51번) */
+const HRX=/혈압 ?약|수면제|탈모 ?약|미녹시딜|프로페시아|피나스테리드/;
+const REPX=['발정이 있었음','평소 발정 때와 다른 출혈이나 분비물이 있었음','생식기에서 피나 고름 같은 분비물이 나옴'];
+const CATNO=(amt,last)=>last!=null&&last!=='unk'&&dayN(last)>=2?'고양이 하루 넘게 먹지 않음':amt==='관심이 없고 전혀 먹지 않음'?'고양이 마지막 식사 전혀 먹지 않음':'';
+const ENDO=(v,e,g)=>{const z=A.dz_x||'',d=[(has('m_inj','인슐린')||has('m_or','먹는 당뇨약')||/당뇨/.test(z))&&'당뇨',(has('m_or','쿠싱 약')||/쿠싱|부신 ?피질 ?기능 ?항진/.test(z))&&'쿠싱',/애디슨|에디슨|부신 ?피질 ?기능 ?저하/.test(z)&&'애디슨'].filter(Boolean),s=[v&&'구토',e&&'섭취 감소',g&&'활력 저하'].filter(Boolean);return d.length&&s.length?d.join('·')+' + '+s.join('·'):''};
 function ohItems(c,P){return [
   {id:'oh',t:'multi',q:P.q||'다른 병원 진료와 관련해 해당하는 것이 있나요?',hint:'우리 병원에서 받은 진료·약·검사는 빼고 골라 주세요.',req:1,o:P.opts||O(OH1,OH2+'|지금 관리 중이거나 예전에 진단받은 질환',OH3+'|최근 2주 안에 중단한 약 포함, 구충제·영양제 제외',OH4,'!해당 없음')},
   {id:'ov_d',t:'cal',q:'그 병원에서 마지막으로 진료받은 날은 언제인가요?',w:ovY,req:1},
@@ -512,7 +522,7 @@ const isHist=id=>['rec','rec_t','h_vet','ov_d','ov_t','ov_m','m_or','m_st','ts_r
 function maybeToast(id){if(!(unkList().length>=3||CORE.includes(id)))return;toast(isHist(id)?MSG_HIS:MSG_OBS)}
 function toast(msg){let d=document.getElementById('toast');if(!d){d=document.createElement('div');d.id='toast';d.className='toast';d.setAttribute('role','status');document.body.appendChild(d)}d.textContent=msg;d.classList.remove('out');clearTimeout(toastT);toastT=setTimeout(()=>{d.classList.add('out');setTimeout(()=>{if(d.classList.contains('out'))d.remove()},500)},3000)}
 function unkList(){const L=[];SECS.forEach(s=>{if(!secVis(s))return;visQ(s).forEach(q=>{const v=A[q.id];let u=false;if(typeof v==='string')u=UNK.includes(v)||v==='unk';else if(Array.isArray(v))u=v.some(x=>UNK.includes(x));else if(v&&typeof v==='object')u=v.s==='unk';if(u)L.push(UL[q.id]||q.q)})});return L}
-let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');if(A.gum==='보라색')k.push('cy');if(brBad()&&A.br_n===BNOW)k.push('dysp');if(paleBad())k.push('pale');if(mCat()&&has('wx_u',UNO)&&(ENGBAD.includes(A.eng)||eatNo()))k.push('mcat');return k}
+let popT={};function popKeys(){const k=[];if(A.eng==='일어서지 못하거나 불러도 거의 반응하지 않음')k.push('eng');k.push(...toxPop());if(A.gum==='보라색')k.push('cy');if(brBad()&&A.br_n===BNOW)k.push('dysp');if(paleBad())k.push('pale');if(mCat()&&has('wx_u',UNO)&&(ENGBAD.includes(A.eng)||eatNo()))k.push('mcat');return k}
 function showPop(){if(document.getElementById('pop'))return;const d=document.createElement('div');d.id='pop';d.className='pop';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.innerHTML='<div class="popb"><h3>먼저 확인이 필요한 내용이 있습니다</h3><p>작성을 잠시 멈추고, 접수 데스크에 바로 말씀해 주세요.</p><button type="button" class="btn" id="popok">확인했습니다</button></div>';document.body.appendChild(d);document.getElementById('popok').focus()}
 let popOn={};function checkPop(){const ks=popKeys();Object.keys(popOn).forEach(k=>{if(!ks.includes(k))delete popOn[k]});const nw=ks.filter(k=>!popOn[k]);if(nw.length){const n=new Date(),hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;nw.forEach(k=>{popOn[k]=1;popT[k]=hm});showPop()}}
 function after(){touch();prune();stampFlags();checkPop();if(miss){const q=findQ(miss);if(q&&done(q))miss=null}render(true)}
