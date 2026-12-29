@@ -152,7 +152,7 @@ const dTxt=v=>typeof v==='number'?mdc(v):v==='unk'?'날짜 기억나지 않음':
 const TOD=[['새벽','0–6시'],['오전','6–12시'],['오후','12–18시'],['저녁·밤','18–24시']];
 
 /* ================= 상태 ================= */
-const UL={hq_app:'건강검진 안내문 작성',hq_t:'휴대폰 뒤 4자리',hq_chg:'안내문 작성 뒤 변화',hq_chx:'변화 내용',dx:'진단받은 질환',dx_x:'그 밖의 질환',md:'먹는 약·주사',md_x:'약 이름',pv:'심장사상충·구충 예방',rc:'최근 달라진 점',an:'스케일링·수술 계획',fd:'마지막 식사',mt:'오늘 아침 약',mt_x:'약 이름·시각',ur:'집에서 받은 소변',ur_l:'마지막 소변',stl:'오늘 본 변',gb:'안정제'};
+const UL={hq_app:'건강검진 안내문 작성',hq_t:'휴대폰 뒤 4자리',hq_chg:'안내문 작성 뒤 변화',hq_chx:'변화 내용',dx:'진단받은 질환',dx_x:'그 밖의 질환',md:'먹는 약·주사',md_x:'약 이름',pv:'심장사상충·구충 예방',rc:'최근 달라진 점',an:'스케일링·수술 계획',fd:'마지막 식사',mt:'오늘 아침 약',mt_x:'약 이름·시각',ur:'집에서 받은 소변',ur_w:'소변 받은 때',ur_l:'마지막 소변',stl:'오늘 본 변',gb:'안정제'};
 const UNK=['잘 모르겠음','확인하지 못함','기억나지 않음'];
 const CORE=[];
 let A={},step=0,openF=new Set(),miss=null,zBack=false,t0=null,stT=[0,0,0,0,0,0],stS=Date.now(),sub=null,photos=0,PH=[],phBusy=0,flagT={};const PHMAX=10;
@@ -208,27 +208,38 @@ const DZ=()=>A.dz_x||'';
 const heart=()=>/심장|이첨판|판막|심근|심비대|심부전|심잡음|mmvd|hcm/i.test(DZ())||has('m_or','심장약·이뇨제');
 
 const isC=()=>sp()==='c';
-window.HQ=window.HQ||{k:'',st:'',date:''};
+window.HQ=window.HQ||{k:'',st:'',date:'',q:0};
 const HQ_NO='아니요';
 const hqTry=()=>A.hq_app==='예';
 const hqFam=()=>hqTry()&&A.hq_t==='모름';
 const hqKey=()=>`${A.hq_t||''}|${(A.name||'').trim()}|${A.sp||''}|${A.sex||''}|${A.yr||''}|${A.mo||''}`;
-function hqLook(){const k=hqKey();if(!hqTry()||!/^\d{4}\|[^|]+\|/.test(k)){HQ.k='';HQ.st='';return}if(HQ.k===k)return;HQ.k=k;HQ.st='wait';HQ.date='';
- const fin=(st,d)=>{if(HQ.k!==k)return;HQ.st=st;HQ.date=d||'';try{render()}catch(e){}};
- if(window.__noSend){setTimeout(()=>fin(A.hq_t==='1234'?'found':'none','12/20'),500);return}
- try{fetch(SHEET+'?act=hqfind&t='+encodeURIComponent(A.hq_t)+'&n='+encodeURIComponent((A.name||'').trim())+'&s='+encodeURIComponent(A.sp||'')+'&x='+encodeURIComponent(A.sex||'')+'&y='+encodeURIComponent(A.yr||'')+'&m='+encodeURIComponent(A.mo||'')).then(r=>r.json()).then(j=>fin(j&&j.found?'found':'none',j&&j.date)).catch(()=>fin('none'))}catch(e){fin('none')}}
+function hqLook(){const k=hqKey();if(!hqTry()||!/^\d{4}\|[^|]+\|/.test(k)){HQ.k='';HQ.st='';return}if(HQ.k===k)return;HQ.k=k;HQ.st='wait';HQ.date='';HQ.q=0;
+ const fin=(st,d,q)=>{if(HQ.k!==k)return;HQ.st=st;HQ.date=d||'';HQ.q=q?1:0;try{render()}catch(e){}};
+ if(window.__noSend){setTimeout(()=>fin(['1234','5678'].includes(A.hq_t)?'found':'none','12/20',A.hq_t==='5678'),500);return}
+ try{fetch(SHEET+'?act=hqfind&t='+encodeURIComponent(A.hq_t)+'&n='+encodeURIComponent((A.name||'').trim())+'&s='+encodeURIComponent(A.sp||'')+'&x='+encodeURIComponent(A.sex||'')+'&y='+encodeURIComponent(A.yr||'')+'&m='+encodeURIComponent(A.mo||'')).then(r=>r.json()).then(j=>fin(j&&j.found?'found':'none',j&&j.date,j&&j.quick)).catch(()=>fin('none'))}catch(e){fin('none')}}
 const hqFound=()=>hqTry()&&HQ.st==='found';
-const hqBase=()=>!!A.hq_app&&(A.hq_app===HQ_NO||(hqTry()&&HQ.st==='none'));
-const hqSkip=()=>hqFound()||hqFam();
-const hqMsg=()=>{if(A.hq_app===HQ_NO)return '검진 구성과 비용은 접수할 때 직원이 안내합니다.';if(hqFam())return '접수할 때 아이 이름을 말씀해 주시면 직원이 안내문을 찾아 확인합니다. 질환이나 약 같은 내용은 다시 적지 않아도 됩니다.';hqLook();if(!/^\d{4}$/.test(A.hq_t||''))return '';
+/* 빠른 보기 기록은 병과 약을 묻지 않은 것이라 모두 묻고, 번호를 모르면 병과 약만 묻는다 (2026-12-30 원장, 74번) */
+const hqQuick=()=>hqFound()&&!!HQ.q;
+const hqBase=()=>!!A.hq_app&&(A.hq_app===HQ_NO||(hqTry()&&HQ.st==='none')||hqQuick());
+const hqDx=()=>hqBase()||hqFam();
+const hqSkip=()=>(hqFound()&&!hqQuick())||hqFam();
+const hqMsg=()=>{if(A.hq_app===HQ_NO)return '검진 구성과 비용은 접수할 때 직원이 안내합니다.';if(hqFam())return '접수할 때 아이 이름을 말씀해 주시면 직원이 안내문을 찾아 확인합니다. 질환과 약은 이어지는 화면에서 한 번 더 답해 주세요.';hqLook();if(!/^\d{4}$/.test(A.hq_t||''))return '';
  if(HQ.st==='wait')return '안내문을 찾고 있습니다…';
- if(HQ.st==='found')return `<div class="hqok"><b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>건강검진 안내문을 찾았습니다</b><span>${esc(HQ.date)} 작성 · 질환과 약 질문은 건너뜁니다</span></div>`;
+ if(HQ.st==='found')return `<div class="hqok"><b><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>건강검진 안내문을 찾았습니다</b><span>${esc(HQ.date)} 작성 · ${hqQuick()?'질환과 약은 아직 답하지 않으셔서 이어서 여쭙니다':'질환과 약 질문은 건너뜁니다'}</span></div>`;
  if(HQ.st==='none')return '안내문을 찾지 못했습니다. 번호를 다시 확인하시거나, 이어지는 질문에 답해 주세요.';return ''};
 const FD_OK='어젯밤 자기 전까지 먹고 그 뒤로 먹지 않음',FD_LATE='오늘 아침에 먹음';
-const DXO=['만성 신장병','방광 결석·방광염','심장병|심잡음·판막병·심근병 등','고혈압','갑상선 질환','당뇨','쿠싱·애디슨병','간·담낭 질환','췌장염·만성 장염','종양|수술했거나 지켜보는 혹 포함','그 밖의 질환','!없음'];
-const MDO=['소염진통제','스테로이드|먹는 약·주사','심장약·이뇨제','혈압약','가려움·피부 약|아포퀠·아토피카 등','갑상선 약','인슐린·당뇨약','경련 약','관절 통증 주사·가려움 주사|리브렐라·솔렌시아·사이토포인트 등','그 밖의 약','!없음'];
+const DXO=['만성 신장병','방광 결석·방광염','심장병|심잡음·판막병·심근병 등','고혈압','갑상선 질환','당뇨','쿠싱 증후군','애디슨병','간·담낭 질환','췌장염·만성 장염','종양|수술했거나 지켜보는 혹 포함','혈소판 감소증·지혈 이상','그 밖의 질환','!없음'];
+const MDO=()=>['소염진통제','스테로이드|먹는 약·주사','심장약·이뇨제','혈압약','가려움·피부 약|아포퀠·아토피카 등','갑상선 약','인슐린·당뇨약',...(isC()?[]:['쿠싱 약|트릴로스탄 등']),'경련 약','혈전 예방 약|클로피도그렐 등','면역억제제·항암제','관절 통증 주사·가려움 주사|리브렐라·솔렌시아·사이토포인트 등','그 밖의 약','!없음'];
 const RCO=['물을 많이 마시거나 소변량이 늘어남','소변 보는 모습이 달라짐','식욕 저하나 체중 감소','구토나 설사','기침','쉬거나 잘 때 숨이 빠름','쉽게 지침','피부·귀 문제','혹이나 멍울','!없음'];
 const lst=id=>(A[id]||[]).filter(x=>x!=='없음');
+/* 당뇨·쿠싱·애디슨: 먼저 볼 조합과 시트에 적을 확인 줄 (2026-12-30 원장, 68·70·75번) */
+const dmY=()=>lst('dx').includes('당뇨')||lst('md').includes('인슐린·당뇨약')||/당뇨|인슐린/.test((A.dx_x||'')+' '+(A.md_x||'')+' '+(A.mt==='있음'?A.mt_x||'':''));
+const cuY=()=>lst('dx').includes('쿠싱 증후군')||lst('md').includes('쿠싱 약')||/쿠싱/.test(A.dx_x||''),adY=()=>lst('dx').includes('애디슨병')||/애디슨|에디슨/.test(A.dx_x||'');
+const thY=()=>lst('md').includes('혈전 예방 약')||/클로피도그렐|플라빅스|리바록사반|자렐토/.test((A.md_x||'')+' '+(A.mt_x||'')),hmoY=()=>lst('dx').includes('혈소판 감소증·지혈 이상');
+const sickL=()=>[['구토·설사','구토·설사'],['구토나 설사','구토·설사'],['식욕 저하','식욕 저하'],['식욕 저하나 체중 감소','식욕 저하·체중 감소'],['활력 저하','활력 저하']].filter(([k])=>lst('rc').includes(k)).map(x=>x[1]);
+const dmFast=()=>dmY()&&A.fd===FD_OK&&A.mt==='있음';
+const midDm=()=>{const m=[],d=[dmY()&&'당뇨',cuY()&&'쿠싱',adY()&&'애디슨'].filter(Boolean),s=sickL();if(dmFast())m.push(['당뇨 금식 중 투약(혈당 확인)']);if(d.length&&s.length)m.push([d.join('·')+' + '+s.join('·')]);return m};
+const chkL=hc=>[adY()&&'애디슨병: 스테로이드 증량 여부, 오늘 투약 여부',cuY()&&'쿠싱: 오늘 투약 여부, 안내한 금식 방법과 같은지',thY()&&'혈전 예방 약: 마지막 투약일, 처방 이유'+(hc?', 방광천자 보류':''),hmoY()&&'혈소판 감소증·지혈 이상: 최근 혈소판 수치'+(hc?', 방광천자 보류':'')].filter(Boolean);
 const OH1='같은 증상으로 다른 병원에서 먼저 진료를 받음',OH2='진단받은 질환이 있음',OH3='평소 먹이는 약이나 맞히는 주사가 있음',OH4='최근 3개월 안에 다른 병원에서 검사를 받음';
 const ovY=()=>has('oh',OH1),dzY=()=>has('oh',OH2),medY=()=>has('oh',OH3);
 const isU=v=>v==='unk'||UNK.includes(v)||(Array.isArray(v)&&v.some(x=>UNK.includes(x)))||(v&&typeof v==='object'&&!Array.isArray(v)&&v.s==='unk');
@@ -261,7 +272,7 @@ const sj=(a,sep)=>a.filter(x=>x&&x[0]).flatMap((x,i)=>i?[sep||', ',x]:[x]);
 const okl=(same,none)=>{const o=[];if(same.length)o.push(same.join(', ')+' 평소와 비슷');o.push(...none);return o.length?[o.join(', '),0]:null};
 const fr=v=>v==='unk'?'시작한 날 모름':sd(v)+'부터';
 /* 참고할 이력: 진단받은 질환(적은 그대로), 지금 먹는 약·맞는 주사 */
-const medH=()=>{if(!medY())return '';const m=MEDS();if(!m.length)return A.m_x?`"${A.m_x}"`:'';const st=A.m_st&&!A.m_st.includes('잘 모르겠음')?' '+A.m_st.join('·'):'';return m.join(', ')+(A.m_x?(m.length===1?`("${A.m_x}")`:` (약 이름 "${A.m_x}")`):'')+st};
+const medH=()=>{if(!medY())return '';const m=MEDS();if(!m.length)return A.m_x?`"${A.m_x}"`:'';const u=A.m_st&&A.m_st.includes('잘 모르겠음'),st=!A.m_st?'':u?' (지금 쓰는지 모름)':m.length>1&&!(A.m_st.length===1&&A.m_st[0]==='계속 쓰는 중')?` (일부 또는 전체: ${A.m_st.join('·')}, 어느 약인지 확인)`:' '+A.m_st.join('·');return m.join(', ')+(A.m_x?(m.length===1?`("${A.m_x}")`:` (약 이름 "${A.m_x}")`):'')+st};
 const HISTL=(...x)=>[dzY()&&A.dz_x&&`"${A.dz_x}"`,medH(),...x].filter(Boolean);
 function ohSum(P){const L=[];P=P||{};
  if(P.pre)L.push(...P.pre);
@@ -269,13 +280,13 @@ function ohSum(P){const L=[];P=P||{};
   L.push(ln('다른 병원',A.ov_d==='unk'?`${t} (진료일 모름)`:[w,t].filter(Boolean).join(' '),A.ov_r?' → ':'',A.ov_r&&[A.ov_r==='아직 판단하기 어려움'?'효과는 아직 판단하기 어려움':A.ov_r,['더 나빠짐','잠시 좋아졌다가 다시 나빠짐'].includes(A.ov_r)?1:0]));
   if(A.ov_x)L.push(ln('다른 병원 내용',`"${A.ov_x}"`));
   if(A.ov_m!=null)L.push(ln('처방약 마지막으로 먹인 날',A.ov_m==='nx'?'아직 먹이지 않음':sd(A.ov_m)))}
- if(A.home)L.push(ln('집에서 해 본 것',homeL(),A.h_x&&`, "${A.h_x}"`,A.h_vet&&', ',A.h_vet&&[A.h_vet==='안내받음'?'수의사 안내받은 약':A.h_vet==='안내받지 않음'?'수의사 안내 없이 먹임':'수의사 안내 여부 모름',A.h_vet==='안내받지 않음'?1:0]));
+ if(A.home)L.push(ln('집에서 해 본 것',[homeL(),hmO()?2:0],A.h_x&&', ',A.h_x&&[`"${A.h_x}"`,hmX()||hmMid().length?2:hmMed()&&A.h_vet!=='안내받음'?1:0],A.h_vet&&', ',A.h_vet&&[A.h_vet==='안내받음'?'수의사 안내받은 약':A.h_vet==='안내받지 않음'?'수의사 안내 없이 먹임':'수의사 안내 여부 모름',A.h_vet==='안내받지 않음'?1:0]));
  if(has('oh','해당 없음'))L.push(['다른 병원 진료·질환·약·검사 없음',0]);
  else if(A.oh&&!medY())L.push(['평소 먹이는 약·주사 없음',0]);
  if(medY()&&!medH())L.push(has('m_inj','주사는 없음')&&has('m_or','먹는 약은 없음')?['평소 먹이는 약·주사 없음',0]:ln('평소 먹이는 약·주사','적지 않음'));
  if(has('oh',OH4))L.push(ln('최근 3개월 안 다른 병원 검사','있음 (결과지 확인)'));
  return L}
-const recL=x=>{const nm=x!=null?[x]:(A.rec_dx||[]).filter(x=>!['병명을 듣지 못함','진료받지 않음','기억나지 않음'].includes(x)).map(x=>x==='그 밖의 병명'&&A.rec_dxx?A.rec_dxx:x);return ln('전에 비슷한 증상',isU(A.rec)?'시기 모름':A.rec||'',nm.filter(Boolean).length?', '+nm.join(', '):has('rec_dx','진료받지 않음')?', 진료 안 받음':has('rec_dx','병명을 듣지 못함')?', 병명 못 들음':'')};
+const recL=x=>{const nm=x!=null?[x]:(A.rec_dx||[]).filter(x=>!['병명을 듣지 못함','진료받지 않음','기억나지 않음'].includes(x)).map(x=>x==='그 밖의 병명'&&A.rec_dxx?A.rec_dxx:x);return ln('전에 비슷한 증상',isU(A.rec)?'시기 모름':A.rec||'',nm.filter(Boolean).length?', '+nm.join(', '):has('rec_dx','진료받지 않음')?', 진료 안 받음':has('rec_dx','병명을 듣지 못함')?', 병명 못 들음':has('rec_dx','기억나지 않음')?', 병명 기억나지 않음':'')};
 /* 잇몸·혀 색 */
 const gumL=(none,lv)=>{if(!A.gum)return null;if(A.gum==='분홍색'){none.push('잇몸·혀 분홍');return null}return ln('잇몸·혀 색',isU(A.gum)?uv(A.gum):A.gum==='색소가 많아 구분하기 어려움'?'색소가 많아 구분하기 어려움':[A.gum==='옅은 분홍색'?'옅은 분홍색(창백)':A.gum,2])};
 /* 식욕·일반상태(소화기·비뇨기·호흡기 공통) */
@@ -295,7 +306,14 @@ function genL(o){const L=[],same=[],none=[];o=o||{};
 const POPLAB={};
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-hqu]');if(!b)return;A.hq_t=A.hq_t==='모름'?undefined:'모름';HQ.k='';HQ.st='';touch();after()});
 const HMED=()=>false;
-function midPrio(){return []}
+function midPrio(){return midDm()}
+/* 집에서 먹인 약·음식(집에서 해 본 것)도 독성 물질로 살핀다 (2026-12-30 원장, 81번). 수의사가 안내한 약은 빼고, 고양이의 아세트아미노펜만 '우선 확인' */
+const HM_RX=[['실·끈',/치실|(^|[^가-힣])실(을|이|은|밥|뭉치|타래|같|[^가-힣]|$)|(^|[^끈])끈(?![적끈])|리본|고무줄|머리끈|털실/],['건전지·자석',/건전지|배터리|자석|(코인|단추|수은|버튼|동전|리튬|알카라인|알칼리) ?전지|(^|[^가-힣])전지(?! ?(분유|가위|우유))/],['바늘·낚시 도구',/바늘|낚시|낚싯|압정|옷핀/],['초콜릿',/초콜릿|초코|쵸코|쪼코|쪼꼬|카카오/],['자일리톨',/자일리톨|무설탕/],['포도·건포도',/포도(?!당)|샤인 ?머스|머스캣|머스켓|거봉|캠벨/],['양파·마늘·파',/양파|마늘|대파|쪽파|실파|파김치|부추|(^|[^가-힣])파([^가-힣]|$)/],['마카다미아',/마카다미아/],['커피·카페인',/커피|카페인|에너지 ?(음료|드링크)/],['담배·니코틴',/담배|꽁초|니코틴/],['사람 약',/사람 ?약|진통제|해열제|감기약|타이레놀|이부프로펜|아세트아미노펜|알약|소염제|애드빌|게보린|펜잘|탁센|이지엔|부루펜|낙센|나프록센|아스피린|판콜|판피린|콜대원|테라플루|써스펜|이브퀵/],['쥐약·세제·살충제',/쥐약|쥐 ?잡는|살서제|세제|락스|살충제|부동액|방충제|나프탈렌|제초제|농약|표백제|달팽이 ?약|개미 ?약|바퀴 ?(벌레 ?)?약|좀약/],['백합',/백합|릴리/]],HM_F=['초콜릿','자일리톨','포도·건포도','양파·마늘·파','마카다미아','커피·카페인'],HM_AAP=/타이레놀|아세트아미노펜|게보린|펜잘|판콜|판피린|콜대원|테라플루|써스펜/;
+const hmMed=()=>has('home','집에 있던 사람 약을 먹임');
+const hmHit=t=>HM_RX.some(([l,r])=>l==='사람 약'?r.test(String(t).replace(/사람 ?약|알약/g,' ')):HM_F.includes(l)&&r.test(t));
+const hmX=()=>hmMed()&&A.h_vet!=='안내받음'&&hmHit(A.h_x||''),hmO=()=>has('home',HXO)&&hmHit(A.home_x||'');
+const hmPop=k=>(hmX()||hmO())&&!k.some(x=>x==='ing'||x==='tox')?['hm']:[];
+const hmMid=()=>!hmMed()||!A.h_x?[]:A.h_vet==='안내받음'?(sp()==='c'&&HM_AAP.test(A.h_x)?[['집에서 먹인 약(아세트아미노펜)']]:[]):HRX.test(A.h_x)?[['사람 처방약 먹임','먹인 약에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.']]:[];
 /* 문진표끼리 맞춘 '우선 확인' 조건 (2026-12-28 원장: 37·38·39·41·51번) */
 const HRX=/혈압 ?약|수면제|탈모 ?약|미녹시딜|프로페시아|피나스테리드/;
 const REPX=['발정이 있었음','평소 발정 때와 다른 출혈이나 분비물이 있었음','생식기에서 피나 고름 같은 분비물이 나옴'];
@@ -344,18 +362,18 @@ const SECS=[
   {id:'hq_chg',t:'one',q:'안내문을 작성하신 뒤로 새로 생긴 증상이나 바뀐 약이 있나요?',req:1,c:2,inl:{k:'있음',id:'hq_chx',ph:'예: 지난주부터 물을 많이 마심, 피부약을 새로 먹기 시작함'},o:O('있음','없음'),w:hqSkip},
   {id:'hq_chx',t:'text',inlOf:'hq_chg',q:'달라진 내용',req:1,w:()=>hqSkip()&&A.hq_chg==='있음'},
  ]},
- {id:'base',step:2,nochip:1,w:hqBase,t:'질환과 약',items:()=>[
+ {id:'base',step:2,nochip:1,w:hqDx,t:'질환과 약',items:()=>[
   {id:'dx',t:'multi',q:'진단받았거나 관리 중인 질환이 있나요?',hint:'지금은 치료하지 않는 예전 질환도 포함합니다.',req:1,o:O(...DXO)},
   {id:'dx_x',t:'text',q:'그 밖의 질환을 적어 주세요',req:1,ph:'예: 슬개골 탈구, 녹내장',w:()=>has('dx','그 밖의 질환')},
-  {id:'md',t:'multi',q:'요즘 먹이는 약이나 맞히는 주사가 있나요?',hint:'영양제와 예방약은 빼고 골라 주세요.',req:1,o:O(...MDO)},
+  {id:'md',t:'multi',q:'요즘 먹이는 약이나 맞히는 주사가 있나요?',hint:'영양제와 예방약은 빼고 골라 주세요.',req:1,o:O(...MDO())},
   {id:'md_x',t:'text',q:'약 이름을 알면 적어 주세요',opt:1,ph:'예: 베트메딘, 아포퀠',w:()=>lst('md').length>0},
-  {id:'pv',t:'one',q:'심장사상충과 외부기생충 예방은 어떻게 하고 있나요?',req:1,c:2,o:O('매달 함','거른 달이 있음','하지 않음','~잘 모르겠음')},
+  {id:'pv',t:'one',q:'심장사상충과 외부기생충 예방은 어떻게 하고 있나요?',req:1,c:2,o:O('매달 함','거른 달이 있음','하지 않음','~잘 모르겠음'),w:hqBase},
  ]},
  {id:'base2',step:2,nochip:1,w:hqBase,t:'최근 모습',items:()=>[
   {id:'rc',t:'multi',q:'최근 달라진 점이 있나요?',req:1,o:O(...RCO)},
   {id:'an',t:'one',q:'검진 뒤에 스케일링이나 수술 계획이 있나요?',req:1,c:2,o:O('있음','없음')},
  ]},
- {id:'skip',step:2,nochip:1,w:()=>!hqBase(),t:'질환과 약',items:()=>[
+ {id:'skip',step:2,nochip:1,w:()=>!hqDx(),t:'질환과 약',items:()=>[
   {t:'info',html:hqSkip()?'작성하신 안내문이 있어 이 단계는 건너뜁니다. ‘다음’을 눌러 진행해 주세요.':'앞 화면에서 건강검진 안내문을 작성했는지 먼저 골라 주세요.'},
  ]},
  {id:'prep',step:3,t:'오늘 준비',items:()=>[
@@ -363,6 +381,7 @@ const SECS=[
   {id:'mt',t:'one',q:'오늘 아침에 먹인 약이나 맞힌 주사가 있나요?',req:1,c:2,inl:{k:'있음',id:'mt_x',ph:'약 이름과 먹이거나 맞힌 시각. 예: 인슐린 8시 30분'},o:O('있음','없음')},
   {id:'mt_x',t:'text',inlOf:'mt',q:'약 이름·시각',req:1,w:()=>A.mt==='있음'},
   {id:'ur',t:'one',q:'집에서 받은 소변을 가져오셨나요?',req:1,c:2,o:O('가져옴','가져오지 않음')},
+  {id:'ur_w',t:'one',q:'그 소변을 받은 지 얼마나 되었나요?',req:1,c:2,o:O('6시간 이내','6시간 넘음','~기억나지 않음'),w:()=>A.ur==='가져옴'},
   {id:'ur_l',t:'one',q:'아이가 마지막으로 소변을 본 때는 언제쯤인가요?',req:1,c:2,o:O('1시간 이내','1–3시간 전','3시간 이전','~확인하지 못함'),w:()=>A.ur==='가져오지 않음'},
   {id:'stl',t:'one',q:'오늘 본 변을 가져오셨나요?',req:1,c:2,o:O('가져옴','가져오지 않음')},
   {id:'gb',t:'one',q:'병원에 오기 전 안정제(가바펜틴)를 먹이셨나요?',req:1,c:2,o:O('먹임','먹이지 않음'),w:isC},
@@ -506,6 +525,8 @@ function unkList(){const L=[];SECS.forEach(s=>{if(!secVis(s))return;visQ(s).forE
 let popT={};function popKeys(){return []}
 function showPop(){if(document.getElementById('pop'))return;const d=document.createElement('div');d.id='pop';d.className='pop';d.setAttribute('role','alertdialog');d.setAttribute('aria-modal','true');d.innerHTML='<div class="popb"><h3>먼저 확인이 필요한 내용이 있습니다</h3><p>작성을 잠시 멈추고, 접수 데스크에 바로 말씀해 주세요.</p><button type="button" class="btn" id="popok">확인했습니다</button></div>';document.body.appendChild(d);document.getElementById('popok').focus()}
 let popOn={};function checkPop(){const ks=popKeys();Object.keys(popOn).forEach(k=>{if(!ks.includes(k))delete popOn[k]});const nw=ks.filter(k=>!popOn[k]);if(nw.length){const n=new Date(),hm=`${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}`;nw.forEach(k=>{popOn[k]=1;popT[k]=hm});showPop()}}
+/* 글로 적은 답은 눌러 고르는 일이 없어, 칸을 벗어나거나 넘길 때도 살핀다 (2026-12-30) */
+document.addEventListener('change',e=>{if(e.target.dataset&&e.target.dataset.txt)checkPop()});document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#next'))checkPop()},true);
 function after(){touch();prune();stampFlags();checkPop();if(miss){const q=findQ(miss);if(q&&done(q))miss=null}render(true)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;  if(b.id==='popok'){const d=document.getElementById('pop');d&&d.remove();return}
  if(b.id==='next'){const fm=firstMiss(step+1);if(fm){miss=fm;render(true);const el=document.getElementById('q-'+fm);el&&el.scrollIntoView({behavior:'smooth',block:'center'});return}miss=null;if(zBack){const bs=missStep();if(bs){goMiss(bs);return}mjBack(()=>{zBack=false;go(4,1)})}else go(step+1);return}
@@ -558,35 +579,36 @@ function timeline(){return []}
 function zLines(){const L=[];
  L.push(['hq_app',UL.hq_app,A.hq_app||'']);
  if(hqSkip())L.push(['hq_chg',UL.hq_chg,A.hq_chg==='있음'?(A.hq_chx||'있음'):A.hq_chg||'']);
- if(hqBase()){L.push(['dx',UL.dx,(A.dx||[]).map(x=>x==='그 밖의 질환'?(A.dx_x||x):x).join(' · ')]);L.push(['md',UL.md,(A.md||[]).join(' · ')+(A.md_x?` (${A.md_x})`:'')]);L.push(['pv',UL.pv,A.pv||'']);L.push(['rc',UL.rc,(A.rc||[]).join(' · ')]);L.push(['an',UL.an,A.an||''])}
- L.push(['fd',UL.fd,A.fd||'']);L.push(['mt',UL.mt,A.mt==='있음'?(A.mt_x||'있음'):A.mt||'']);L.push(['ur',UL.ur,A.ur||'']);if(A.ur_l)L.push(['ur_l',UL.ur_l,A.ur_l]);L.push(['stl',UL.stl,A.stl||'']);if(A.gb)L.push(['gb',UL.gb,A.gb]);
+ if(hqDx()){L.push(['dx',UL.dx,(A.dx||[]).map(x=>x==='그 밖의 질환'?(A.dx_x||x):x).join(' · ')]);L.push(['md',UL.md,(A.md||[]).join(' · ')+(A.md_x?` (${A.md_x})`:'')])}
+ if(hqBase()){L.push(['pv',UL.pv,A.pv||'']);L.push(['rc',UL.rc,(A.rc||[]).join(' · ')]);L.push(['an',UL.an,A.an||''])}
+ L.push(['fd',UL.fd,A.fd||'']);L.push(['mt',UL.mt,A.mt==='있음'?(A.mt_x||'있음'):A.mt||'']);L.push(['ur',UL.ur,A.ur||'']);if(A.ur_w)L.push(['ur_w',UL.ur_w,A.ur_w]);if(A.ur_l)L.push(['ur_l',UL.ur_l,A.ur_l]);L.push(['stl',UL.stl,A.stl||'']);if(A.gb)L.push(['gb',UL.gb,A.gb]);
  return L}
 function zHtml(){return `<div class="mjyet" role="note"><b>아직 제출되지 않았습니다</b><span>내용을 확인한 뒤 맨 아래 「확인하고 제출하기」를 눌러 주세요.</span></div><section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(String(t).replace(/\(제출 기준 /g,'(현재 기준 ').replace(/미확인/g,'모름'))}</button>`).join('')}</section>`}
 
 /* ================= 차트 요약: [글, 단계] 0 일반 · 1 굵게 · 2 굵은 빨강(최대 4) ================= */
 function summary(){const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0])]);
- const dx=hqBase()?lst('dx').map(x=>x==='그 밖의 질환'?(A.dx_x||x):x):[],md=hqBase()?lst('md'):[];
+ const dx=hqDx()?lst('dx').map(x=>x==='그 밖의 질환'?(A.dx_x||x):x):[],md=hqDx()?lst('md'):[];
  {const L=[];
-  if(hqFound())L.push([`건강검진 안내문 있음 (${HQ.date} 작성 · 뒤 ${A.hq_t})`,0]);
+  if(hqFound())L.push([`건강검진 안내문 있음 (${HQ.date} 작성${hqQuick()?', 빠른 보기':''} · 뒤 ${A.hq_t})`,0]);
   else if(hqTry()&&HQ.st==='none')L.push([`건강검진 안내문 못 찾음 (뒤 ${A.hq_t||'?'})`,1]);
   else if(hqFam())L.push(['건강검진 안내문: 휴대폰 번호 기억나지 않음 — 접수에서 확인',1]);
   else if(A.hq_app===HQ_NO)L.push(['건강검진 안내문 미작성 — 검진 구성·비용 먼저 안내',1]);
   if(hqSkip())L.push(A.hq_chg==='있음'?ln('안내문 작성 뒤 변화',[`"${A.hq_chx||''}"`,1]):['안내문 작성 뒤 변화 없음',0]);
   add('건강검진 안내문',L)}
  {const L=[];
-  if(A.fd)L.push(ln('금식',A.fd===FD_OK?'어젯밤 자기 전 마지막 식사':A.fd===FD_LATE?['오늘 아침에 먹음',2]:['마지막 식사 시각 '+uv(A.fd),1]));
+  if(A.fd)L.push(ln('금식',A.fd===FD_OK?'어젯밤 자기 전 마지막 식사':A.fd===FD_LATE?(ageY()!=null&&ageY()<0.5?'입양 초기 검진은 금식 없음, 아침에 먹음':dmY()||cuY()||adY()?['아침에 먹음, 안내한 방법과 같은지 확인',1]:['오늘 아침에 먹음',2]):['마지막 식사 시각 '+uv(A.fd),1]));
   if(A.mt&&A.mt!=='있음')L.push(isU(A.mt)?ln('오늘 아침 투약',uv(A.mt)):['오늘 아침 투약 없음',0]);
-  if(A.ur)L.push(ln('집 소변',A.ur==='가져옴'?A.ur:`가져오지 않음, 마지막 소변 ${A.ur_l?isU(A.ur_l)?uv(A.ur_l):A.ur_l:'모름'}`));
+  if(A.ur)L.push(A.ur==='가져옴'?ln('집 소변','가져옴',A.ur_w&&', ',A.ur_w&&(isU(A.ur_w)?['받은 때 모름, 채취 방법 확인',1]:A.ur_w==='6시간 넘음'?['받은 지 6시간 넘음, 채취 방법 확인',1]:'받은 지 6시간 이내')):ln('집 소변',`가져오지 않음, 마지막 소변 ${A.ur_l?isU(A.ur_l)?uv(A.ur_l):A.ur_l:'모름'}`));
   if(A.stl)L.push(ln('변',A.stl==='가져옴'?'가져옴':'가져오지 않음'));
   if(A.gb)L.push(ln('가바펜틴',[A.gb,A.gb==='먹임'?0:1]));
   add('오늘 준비',L)}
- if(hqBase()){const L=[],no=[];
-  const rc=lst('rc');if(rc.length)L.push(ln('최근 변화',[rc.join(', '),1]));else no.push('최근 달라진 점 없음');
+ if(hqDx()){const L=[],no=[];
+  const rc=lst('rc');if(!hqBase());else if(rc.length)L.push(ln('최근 변화',[rc.join(', '),1]));else no.push('최근 달라진 점 없음');
   if(!dx.length)no.push('진단받은 질환 없음');if(!md.length)no.push('먹이거나 맞히는 약 없음');
   if(A.pv)L.push(ln('예방약',isU(A.pv)?uv(A.pv):[A.pv,A.pv==='매달 함'?0:1]));
   L.push(okl([],no));add('병력·예방',L)}
  {const L=[];if(A.memo)L.push([`"${A.memo}"`,1]);if(photos)L.push([`사진 ${photos}장`,0]);add('보호자 메모',L)}
- add('확인할 점',flags().C.map(x=>[x,0]));
+ add('확인할 점',chkL(1).map(x=>[x,1]));
  return {head:HEADL('건강검진 문진표'),basic:'',
   hist:[dx.join(', '),md.length&&md.join(', ')+(A.md_x?` ("${A.md_x}")`:''),A.mt==='있음'&&`오늘 아침 투약 "${A.mt_x||''}"`,hqBase()&&A.an==='있음'&&'검진 뒤 스케일링·수술 계획'].filter(Boolean),G}}
 const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/]\d+$/.test(x))return w+a;const c=x.charCodeAt(x.length-1)-44032;return w+(c>=0&&c<11172&&c%28?a:b)};
@@ -595,7 +617,7 @@ const end=t=>/[.]$/.test(t)?t:t+'.';
 const HEADL=k=>`[${k}] `+[(A.name||'').trim(),AGES(),SEXS()].filter(Boolean).join(' ')+' · '+String(sub.when).replace(/^(\d+)\.(\d+)\([^)]*\)/,'$1/$2');
 const LVS=l=>l===3?'color:#b3261e;font-weight:700':l===2?'color:#b3261e':l===1?'font-weight:700':'';
 const popLast=()=>{const v=Object.values(popT);return v.length?v.sort().pop():''};
-function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=typeof midPrio==='function'?midPrio():[];return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1]).filter(Boolean)}:null}
+function prio(){const L=Object.assign({hm:'독성 물질 섭취(집에서 먹임)'},typeof POPLAB!=='undefined'?POPLAB:{});const ks=popKeys();if(ks.length)return{lv:'우선 진료',why:ks.map(k=>L[k]||k)};const m=(typeof midPrio==='function'?midPrio():[]).concat(hmMid());return m.length?{lv:'우선 확인',why:m.map(x=>x[0]),msg:m.map(x=>x[1]).filter(Boolean)}:null}
 function sumHTML(s){let h=`<div style="font-weight:700">${esc(s.head)}</div>`+(s.basic?`<div style="font-weight:700">${esc(s.basic)}</div>`:'');
  {const pr=prio();if(pr)h+=`<div style="${pr.lv==='우선 진료'?'color:#b3261e;font-weight:700':'color:#c25e00;font-weight:700'}">${pr.lv} · ${esc(pr.why.join(', '))}</div>`}
  if(popLast())h+=`<div style="color:#b3261e;font-weight:700">알림 창 표시 ${popLast()}</div>`;
