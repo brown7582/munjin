@@ -698,6 +698,54 @@ function zLines(){const L=[];
 function zHtml(){return `<div class="mjyet" role="note"><b>아직 제출되지 않았습니다</b><span>내용을 확인한 뒤 맨 아래 「확인하고 제출하기」를 눌러 주세요.</span></div><section class="card"><div class="ch"><h2>작성 내용 확인</h2></div><p class="hint" style="margin:0 0 6px">작성한 내용을 정리했습니다. 수정할 부분은 해당 항목을 눌러 바꿀 수 있습니다.</p>${zLines().map(([id,l,t])=>`<button type="button" class="zl" data-jump="${id}"><small>${l}</small>${esc(String(t).replace(/\(제출 기준 /g,'(현재 기준 ').replace(/미확인/g,'모름'))}</button>`).join('')}</section>`}
 
 /* ================= 차트 요약: [글, 단계] 0 일반 · 1 굵게 · 2 굵은 빨강(최대 4) ================= */
+/* ===== 확인할 점 (2026-12-29 원장 확정, 소화기부터) =====
+ 결론이 아니라 진료실에서 더 확인할 것을 동료 수의사에게 건네는 말로 적는다. 문장과 번호는 docs/확인할점-목록.md와 같다.
+ 규칙 한 줄 = [번호, 단계, 조건, 이름, 글]  이름은 어떤 답 때문에 나왔는지. 이름·글은 함수로도 쓴다.
+ 단계 1 놓치면 위험 · 2 애매한 답 · 3 처치 전 · 4 엇갈림 · 5 원인. 같은 단계에서는 적힌 순서가 순위다. */
+function LG(R,mild){const H=[];R.forEach((r,i)=>{let v=0;try{v=r[2]()}catch(e){(window.__lgerr=window.__lgerr||[]).push(r[0]+': '+e.message)}if(v){const f=x=>typeof x==='function'?x(v):x;H.push({i,n:r[0],k:typeof r[1]==='function'?r[1](v):r[1],a:f(r[3]),b:f(r[4])})}});
+ H.sort((a,b)=>a.k-b.k||a.i-b.i);
+ /* 많아도 5개(심하지 않으면 3개). 애매한 답 하나는 지키고, 처치 전에 알아야 할 것이 다른 줄에 밀려 빠지지 않게 고른다 */
+ const m=H.filter(x=>x.k===2),o=[...H.filter(x=>x.k===1),...m.slice(0,1),...H.filter(x=>x.k===3),...m.slice(1),...H.filter(x=>x.k>3)];
+ const g=o.slice(0,mild?3:5);if(m[0]&&g.length&&!g.includes(m[0]))g[g.length-1]=m[0];
+ return H.filter(x=>g.includes(x)).map((x,i)=>ln(`${i+1}. ${x.a}`,x.b))}
+/* 답을 읽는 도우미 */
+const nd=v=>v==null||v==='unk'||v==='nx'?null:typeof v==='object'?(v.s==='b'?15:typeof v.s==='number'?v.s:null):dayN(v);
+const med=re=>[...(A.m_inj||[]),...(A.m_or||[])].some(x=>re.test(x))||re.test(A.m_x||'');
+const dzR=re=>re.test((A.dz_x||'').replace(/심장 ?사상충/g,''));
+const HEARTR=/심장|이첨판|판막|심근|심비대|심부전|심잡음|mmvd|hcm/i;
+const LF=()=>{const y=ageY();return{c:sp()==='c',y,less:appLow()||sym(ANO),none:['평소의 1/4 이하','관심은 보이지만 거의 먹지 않음','관심이 없고 전혀 먹지 않음'].includes(A.app),leth:!!A.eng&&A.eng!=='평소와 비슷함'&&!isU(A.eng),many:['3–5번','6번 이상'].includes(A.v_n),le:nd(A.a_l),af:nd(A.a_f)}};
+/* ---------- 소화기 ---------- */
+const LGgi=()=>{const F=LF(),V=vomReal(),D=sym(STL),c=F.c,vs=V?nd(A.v_r):null,ss=D?nd(A.s_r):null,on=[vs,ss].filter(x=>x!=null),st=on.length?Math.max(...on):null,ill=V||F.less||F.leth;
+ const hard=D&&(A.s_c===NOSTOOL||A.s_c==='작고 딱딱함'||BH_STRAIN.some(x=>has('s_bh',x)));
+ const tight=D&&(A.s_c===NOSTOOL||A.s_c==='작고 딱딱함'||has('s_bh','힘을 줘도 잘 나오지 않음')||has('s_bh','화장실을 자주 드나들지만 변이 잘 나오지 않음'));
+ const acute=st!=null&&st<=3&&((V&&F.many)||F.leth)&&!sym(ING),food=has('dch','사람 음식을 먹음'),pn=x=>has('pn',x);
+ const vax=(young()||A.adopt)&&A.vac&&A.vac!=='다 맞음'&&(V||D||F.less||F.leth);
+ return [
+ [1,1,()=>c&&((hard&&A.uri!=='평소처럼 나옴')||(A.uri&&A.uri!=='평소처럼 나옴')),()=>A.uri&&!isU(A.uri)?'소변이 평소와 다름':'소변 확인 안 됨','당일 정상 크기의 소변 덩어리 확인 여부'],
+ [2,1,()=>ill&&(med(/인슐린|당뇨약|쿠싱/)),()=>[med(/인슐린/)&&'인슐린',med(/당뇨약/)&&'당뇨약',med(/쿠싱/)&&'쿠싱약'].filter(Boolean).join('·'),'당일 투약 시각·용량, 투약 전 섭취량'],
+ [22,1,()=>V&&(F.many||A.wat==='거의 마시지 않음'||has('v_tm','물을 마실 때마다 곧 토함')),()=>F.many?'잦은 구토':has('v_tm','물을 마실 때마다 곧 토함')?'물 마신 뒤 구토':'물을 거의 마시지 않음',()=>has('v_tm','물을 마실 때마다 곧 토함')?'마지막으로 토하지 않고 물을 마신 시점':'음수 후 구토 여부, 마지막으로 토하지 않고 물을 마신 시점'],
+ [23,1,()=>acute&&!food,'급성 증상',()=>c?'독성 물질 노출 가능성 (백합·사람 약)':'독성 물질 노출 가능성 (초콜릿·포도·자일리톨·사람 약)'],
+ [29,()=>acute?1:5,()=>food,'사람 음식','음식 종류 (고지방·뼈·양파·포도), 섭취 시점'],
+ [24,1,()=>V&&(!sym(ING)||ingSus())&&(c||F.many||F.none||painAny()),()=>ingSus()?'이물 가능성':'구토',()=>c?'집에서 없어진 물건 여부 (실·끈·머리끈)':'집에서 없어진 물건 여부'],
+ [5,1,()=>vax,'기초 접종 미완료',()=>A.vac!=='맞은 적 없음'?'마지막 접종 시기·차수':A.origin==='집에서 태어남'?'동거 동물의 전염병 이력':'데려온 곳의 전염병 발생 여부'],
+ [4,1,()=>fInt()&&ill&&!(F.y!=null&&F.y<0.5)&&!has('rep','해당 없음'),'미중성화 암컷','마지막 발정 종료 시기'],
+ [9,2,()=>pn(PRAY[0]),'엉덩이를 든 자세','휴식 중 반복 여부 (일시적 기지개와 구분)'],
+ [11,2,()=>pn(PRAY[1]),'웅크린 자세','평소 휴식 자세와 차이, 편하게 옆으로 눕는지'],
+ [10,2,()=>pn('안거나 배를 만지면 피하거나 소리를 냄'),'만지면 불편해함','통증 유발 시점 (복부 접촉 / 안아 올릴 때), 평소 접촉 반응'],
+ [12,2,()=>pn(RESTL),'안절부절못함','지속 양상 (종일 / 구토 전·야간 한정)'],
+ [25,2,()=>V&&has('v_m',REGUR)&&(has('v_m','배에 힘을 주며 토함')||has('v_c','노란 물')),'토하는 모습이 섞임','토출·구토 중 주된 양상, 분출성 여부'],
+ [13,3,()=>med(/심장약|이뇨제/)||dzR(HEARTR),()=>med(/심장약|이뇨제/)?'심장약':'심장병','이뇨제 투약 여부, 당일 투약 여부, 폐수종 병력'],
+ [14,3,()=>med(/스테로이드/),'스테로이드','투약량·기간, 마지막 투약일, 중단 시 감량 여부'],
+ [15,3,()=>med(/소염진통제/),'소염진통제','약제명, 마지막 투약일'],
+ [26,3,()=>has('s_b','검고 끈적함')||has('v_c','검붉거나 검은 것이 보임'),()=>has('s_b','검고 끈적함')?'검은 변':'검붉은 구토','철분제·활성탄·비스무트 사용, 선지·간 섭취 여부'],
+ [19,4,()=>ovY()&&A.ov_r==='잠시 좋아졌다가 다시 나빠짐','잠시 호전 뒤 재악화','완전히 회복된 기간, 호전 당시 치료 내용'],
+ [16,4,()=>appLow()&&!fastY()&&((F.le!=null&&F.le>=2)||(F.af!=null&&F.af>=2)),'이틀 이상 덜 먹음','최근 24시간 총 섭취량 (간식·보조 급여 포함)'],
+ [17,4,()=>A.app===AP_I&&A.a_s!=='먹으려 하지만 씹거나 삼키기 힘들어함','관심은 있으나 거의 안 먹음','입에 넣었다 떨어뜨리는지, 냄새만 맡고 돌아서는지'],
+ [18,4,()=>A.wt==='줄어든 것 같음'||A.wat==='증가',()=>[A.wt==='줄어든 것 같음'&&'체중 감소',A.wat==='증가'&&'음수량 증가'].filter(Boolean).join('·'),()=>'이번 증상보다 먼저 시작됐는지'+(A.wt==='줄어든 것 같음'?', 이전 실측 체중':'')],
+ [27,4,()=>tight,'힘주지만 변이 잘 안 나옴','마지막 정상 배변 시점'],
+ [28,4,()=>{const s=vs!=null?vs:ss;return s!=null&&F.af!=null&&F.af<15&&F.af-s>=3},'식욕 저하가 먼저 시작','식욕 저하 당시 활력·음수량 변화']]};
+/* 심하지 않은 아이: 식욕·활력이 괜찮고 배 통증·잦은 구토·출혈이 없음 */
+const LGmild=()=>{const F=LF();return !F.leth&&!F.less&&!painAny()&&!F.many&&!bleedBig()};
 function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,L.filter(x=>x&&x[0])]);const F=flags();
  /* 경과 */
  {const ev=[];const n=v=>v==null?-1:typeof v==='object'?(v.s==='b'?20:typeof v.s==='number'?v.s:-1):dayN(v);
@@ -716,6 +764,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   {const T={'공복에 토함':'공복에','먹는 중이거나 먹고 몇 분 안에 토함':'먹는 중이나 먹고 몇 분 안에','먹고 한참 지나 토함':'먹고 한참 지나','물을 마실 때마다 곧 토함':'물을 마실 때마다 곧','먹은 때와 상관없이 토함':'먹은 때와 상관없이'};
    const t=A.v_tm&&!isU(A.v_tm)?A.v_tm.map(x=>[T[x]||x,x==='물을 마실 때마다 곧 토함'?2:0]):null,m=A.v_m&&!isU(A.v_m)?A.v_m.map(x=>[x,0]):null;
    if(t||m)L.push(ln('토할 때',...sj([...(t||[]),...(m||[])]),!m&&' 토함',A.v_tm&&!t&&' (언제 토하는지는 모름)',A.v_m&&!m&&' (토하는 모습은 모름)'));else if(A.v_tm||A.v_m)L.push(ln('토할 때',uv(A.v_m||A.v_tm)))}
+  {const a=has('v_m',REGUR),b=has('v_c',CAST),h=has('v_m','배에 힘을 주며 토함');if(vomReal()&&(a||b)&&!(a&&h))L.push(ln('토하는 모습',a&&b?'토출에 가까움(힘주지 않고 나옴, 뭉친 사료)':`토출 가능성(${a?'힘주지 않고 나옴':'뭉친 사료'})`))}
   add('구토',L)}
  /* 변 */
  if(sym(STL)){const L=[];
@@ -723,6 +772,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   if(A.s_c)L.push(ln('모양',isU(A.s_c)?uv(A.s_c):[A.s_c===NOSTOOL?'힘을 줘도 변이 나오지 않음':A.s_c,{'물 같음':2,'죽처럼 퍼짐':1,'작고 딱딱함':1,[NOSTOOL]:2}[A.s_c]||0],A.s_q&&(isU(A.s_q)?', 한 번 양은 모름':`, 한 번 양은 ${A.s_q==='평소와 비슷함'?'평소와 비슷':A.s_q}`)));
   if(A.s_b)L.push(has('s_b','해당 없음')?ln('섞인 것','없음'):ln('섞인 것',...(isU(A.s_b)?[uv(A.s_b)]:sj(A.s_b.map(x=>x==='그 밖의 것'?[A.s_bx?`"${A.s_bx}"`:x,1]:[{'빨간 피가 조금 묻거나 섞임':'빨간 피 조금','빨간 피가 많이 섞임':'빨간 피 많이'}[x]||x,x==='콧물 같은 점액'?0:2])))));
   if(A.s_bh)L.push(ln('변 볼 때',...(has('s_bh','평소와 비슷함')?['평소와 비슷']:isU(A.s_bh)?[uv(A.s_bh)]:sj(A.s_bh.map(x=>[x,x==='힘을 줘도 잘 나오지 않음'?1:0])))));
+  {const sm=stoolMemo();if(sm)L.push(ln('배변 모습',sm.replace('배변 모습: ','')))}
   add('변',L)}
  /* 먹은 것 */
  if(sym(ING)){const L=[];const hit=ingHit();
@@ -753,8 +803,7 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
   if(A.dw)L.push(ln('마지막 구충',isU(A.dw)?uv(A.dw):[A.dw,['3개월 이전','먹이거나 바른 적 없음'].includes(A.dw)?1:0]));
   L.push(okl([],no));add('식이·생활',L)}
  {const L=[];if(A.memo)L.push([`"${A.memo}"`,1]);if(photos)L.push([`사진 ${photos}장`,0]);add('보호자 메모',L)}
- {const L=[];const a=has('v_m',REGUR),b=has('v_c',CAST);if(vomReal()&&(a||b))L.push(ln('토하는 모습',a&&b?'토출에 가까움(힘주지 않고 나옴, 뭉친 사료)':`토출 가능성(${a?'힘주지 않고 나옴':'뭉친 사료'})`));
-  const sm=stoolMemo();if(sm)L.push([sm,0]);F.C.forEach(t=>L.push([t,0]));if(F.O.length)L.push(['대기 공간 분리 안내 표시 ('+F.O.join(', ')+')',1]);add('확인할 점',L)}
+ {const L=LG(LGgi(),LGmild());F.C.forEach(t=>L.push([t,0]));if(F.O.length)L.push(['대기 공간 분리 안내 표시 ('+F.O.join(', ')+')',1]);add('확인할 점',L)}
  return {head:HEADL('소화기 문진표'),basic:(A.sym||[]).join(', '),hist:HISTL(),G}}
 const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/]\d+$/.test(x))return w+a;const c=x.charCodeAt(x.length-1)-44032;return w+(c>=0&&c<11172&&c%28?a:b)};
 const end=t=>/[.]$/.test(t)?t:t+'.';
