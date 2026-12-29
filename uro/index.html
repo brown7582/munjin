@@ -200,9 +200,9 @@ const cathY=()=>has('oh',HX7)||has('ov_t','소변줄');
 const OH1='같은 증상으로 다른 병원에서 먼저 진료를 받음',OH2='진단받은 질환이 있음',OH3='평소 먹이는 약이나 맞히는 주사가 있음',OH4='최근 3개월 안에 다른 병원에서 검사를 받음';
 const ovY=()=>has('oh',OH1),dzY=()=>has('oh',OH2),medY=()=>has('oh',OH3);
 const isU=v=>v==='unk'||UNK.includes(v)||(Array.isArray(v)&&v.some(x=>UNK.includes(x)))||(v&&typeof v==='object'&&!Array.isArray(v)&&v.s==='unk');
-const sd=k=>{if(k==null)return '';if(k==='unk')return '미확인';if(typeof k!=='number')return dTxt(k);const d=dOf(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
-const itS=id=>{const v=A[id];if(v==null)return '';if(v==='unk')return '미확인';if(v==='b')return '7일 이전'+(A[id+'__x']?` ("${A[id+'__x']}")`:'');const h=itH(id);const ag=agoTxt(v,h);return `${sd(v)}${h==='unk'?' 시간 미확인':h!=null?' '+hTxt(h):''}${ag?` (제출 기준 ${ag})`:''}`};
-const rg=(v,tod)=>{if(!v)return '';if(v.s==='unk')return '날짜 미확인';if(v.one)return `${v.s==='b'?'2주 이전':sd(v.s)} 시작`;const e=v.e,t=tod?' '+tod:'';if(v.s===e)return `${sd(e)}${t} 하루`;return `${v.s==='b'?'2주 이전':sd(v.s)} 처음 → ${e==null?'':sd(e)+t+' '}마지막`.replace(/  +/g,' ')};
+const sd=k=>{if(k==null)return '';if(k==='unk')return '모름';if(typeof k!=='number')return dTxt(k);const d=dOf(k);return `${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]})`};
+const itS=id=>{const v=A[id];if(v==null)return '';if(v==='unk')return '모름';if(v==='b')return '7일 이전'+(A[id+'__x']?` ("${A[id+'__x']}")`:'');const h=itH(id);const ag=agoTxt(v,h);return `${sd(v)}${h==='unk'?' 시간 모름':h!=null?' '+hTxt(h):''}${ag?` (제출 기준 ${ag})`:''}`};
+const rg=(v,tod)=>{if(!v)return '';if(v.s==='unk')return '날짜 모름';if(v.one)return `${v.s==='b'?'2주 이전':sd(v.s)} 시작`;const e=v.e,t=tod?' '+tod:'';if(v.s===e)return `${sd(e)}${t} 하루`;return `${v.s==='b'?'2주 이전':sd(v.s)} 처음 → ${e==null?'':sd(e)+t+' '}마지막`.replace(/  +/g,' ')};
 const SEXS=()=>A.sex==='수컷'?(A.neu==='했어요'?'CM':'M'):A.sex==='암컷'?(A.neu==='했어요'?'SF':'F'):'';
 const AGES=()=>{if(A.yr==null||A.yr==='')return '';const y=+A.yr,m=+A.mo||0;return y?`${y}y${m?' '+m+'mo':''}`:(m?`${m}mo`:'')};
 const INJS=()=>(A.m_inj||[]).filter(x=>x!=='주사는 없음');
@@ -222,11 +222,44 @@ const APPH='간식은 빼고 사료(주식)를 먹은 양으로 골라 주세요
 const fastY=()=>!!A.fast&&A.fast!=='없음'&&!isU(A.fast);
 const FASTQ=()=>({id:'fast',t:'one',q:'그 뒤로 일부러 밥을 주지 않은 적이 있나요?',req:1,c:2,o:O('없음','반나절쯤','하루쯤','하루 넘게')});
 const ASO=O('평소처럼 먹음','조금만 먹음','먹지 않음','먹으려 하지만 씹거나 삼키기 힘들어함','주지 않음','~확인하지 못함');
-function APPSUM(L,c){
- if(A.app)L.push(isU(A.app)?['마지막 식사 양 미확인',0]:[`마지막 식사: ${A.app}`,{[AP_N]:0,[AP_M]:1,[AP_H]:1,[AP_Q]:2,[AP_I]:2,[AP_X]:(c?3:2)}[A.app]??1]);
- if(A.fast&&A.fast!=='없음')L.push(isU(A.fast)?['이후 금식 여부 미확인',0]:[`이후 일부러 금식: ${A.fast}`,1]);
- if(A.a_s)L.push(isU(A.a_s)?['간식 미확인',0]:[{'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식 조금만 먹음','먹지 않음':'간식도 안 먹음','먹으려 하지만 씹거나 삼키기 힘들어함':'간식도 씹거나 삼키기 힘들어함','주지 않음':'간식 주지 않음'}[A.a_s],A.a_s==='먹지 않음'||A.a_s==='먹으려 하지만 씹거나 삼키기 힘들어함'?2:A.a_s==='조금만 먹음'?1:0]);
- if(A.a_l!=null){const nf=A.a_s==='먹지 않음';const lab=nf?'마지막으로 사료·간식 먹은 날':'마지막으로 스스로 사료 먹은 날';L.push(A.a_l==='unk'?[lab+' 미확인',0]:[`${lab}: ${sd(A.a_l)}${A.a_l_tod?' '+A.a_l_tod:''}`,c&&dayN(A.a_l)>=2?3:dayN(A.a_l)>=2?2:1])}}
+/* ===== 차트 요약 (2026-12-29 원장): 줄마다 이름, 강조는 값에만. 0 보통 · 1 굵게(진료·설명에 쓸 것) · 2 빨강(지금 심한 것). 오늘 검사·처방을 바꿀 이력은 맨 위 '참고할 이력' 한 줄 ===== */
+const uv=v=>v==='unk'?'모름':Array.isArray(v)?(v.find(x=>UNK.includes(x))||'모름'):v&&typeof v==='object'?'모름':v;
+const ln=(k,...s)=>{const S=[[k?k+': ':'',0],...s.filter(x=>x!=null&&x!==''&&x!==false&&!(Array.isArray(x)&&!x[0])).map(x=>Array.isArray(x)?[String(x[0]),Math.min(2,x[1]||0)]:[String(x),0])].filter(x=>x[0]);const a=[S.map(x=>x[0]).join(''),0];a.S=S;return a};
+const sj=(a,sep)=>a.filter(x=>x&&x[0]).flatMap((x,i)=>i?[sep||', ',x]:[x]);
+const okl=(same,none)=>{const o=[];if(same.length)o.push(same.join(', ')+' 평소와 비슷');o.push(...none);return o.length?[o.join(', '),0]:null};
+const fr=v=>v==='unk'?'시작한 날 모름':sd(v)+'부터';
+/* 참고할 이력: 진단받은 질환(적은 그대로), 지금 먹는 약·맞는 주사 */
+const medH=()=>{if(!medY())return '';const m=MEDS();if(!m.length)return A.m_x?`"${A.m_x}"`:'';const st=A.m_st&&!A.m_st.includes('잘 모르겠음')?' '+A.m_st.join('·'):'';return m.join(', ')+(A.m_x?(m.length===1?`("${A.m_x}")`:` (약 이름 "${A.m_x}")`):'')+st};
+const HISTL=(...x)=>[dzY()&&A.dz_x&&`"${A.dz_x}"`,medH(),...x].filter(Boolean);
+function ohSum(P){const L=[];P=P||{};
+ if(P.pre)L.push(...P.pre);
+ if(ovY()){const w=A.ov_d!=null?sd(A.ov_d):'',t=has('ov_t','잘 모르겠음')?'받은 진료 모름':(A.ov_t||[]).join(', ');
+  L.push(ln('다른 병원',A.ov_d==='unk'?`${t} (진료일 모름)`:[w,t].filter(Boolean).join(' '),A.ov_r?' → ':'',A.ov_r&&[A.ov_r==='아직 판단하기 어려움'?'효과는 아직 판단하기 어려움':A.ov_r,['더 나빠짐','잠시 좋아졌다가 다시 나빠짐'].includes(A.ov_r)?1:0]));
+  if(A.ov_x)L.push(ln('다른 병원 내용',`"${A.ov_x}"`));
+  if(A.ov_m!=null)L.push(ln('처방약 마지막으로 먹인 날',A.ov_m==='nx'?'아직 먹이지 않음':sd(A.ov_m)))}
+ if(A.home)L.push(ln('집에서 해 본 것',homeL(),A.h_x&&`, "${A.h_x}"`,A.h_vet&&', ',A.h_vet&&[A.h_vet==='안내받음'?'수의사 안내받은 약':A.h_vet==='안내받지 않음'?'수의사 안내 없이 먹임':'수의사 안내 여부 모름',A.h_vet==='안내받지 않음'?1:0]));
+ if(has('oh','해당 없음'))L.push(['다른 병원 진료·질환·약·검사 없음',0]);
+ else if(A.oh&&!medY())L.push(['평소 먹이는 약·주사 없음',0]);
+ if(medY()&&!medH())L.push(has('m_inj','주사는 없음')&&has('m_or','먹는 약은 없음')?['평소 먹이는 약·주사 없음',0]:ln('평소 먹이는 약·주사','적지 않음'));
+ if(has('oh',OH4))L.push(ln('최근 3개월 안 다른 병원 검사','있음 (결과지 확인)'));
+ return L}
+const recL=x=>{const nm=x!=null?[x]:(A.rec_dx||[]).filter(x=>!['병명을 듣지 못함','진료받지 않음','기억나지 않음'].includes(x)).map(x=>x==='그 밖의 병명'&&A.rec_dxx?A.rec_dxx:x);return ln('전에 비슷한 증상',isU(A.rec)?'시기 모름':A.rec||'',nm.filter(Boolean).length?', '+nm.join(', '):has('rec_dx','진료받지 않음')?', 진료 안 받음':has('rec_dx','병명을 듣지 못함')?', 병명 못 들음':'')};
+/* 잇몸·혀 색 */
+const gumL=(none,lv)=>{if(!A.gum)return null;if(A.gum==='분홍색'){none.push('잇몸·혀 분홍');return null}return ln('잇몸·혀 색',isU(A.gum)?uv(A.gum):A.gum==='색소가 많아 구분하기 어려움'?'색소가 많아 구분하기 어려움':[A.gum==='옅은 분홍색'?'옅은 분홍색(창백)':A.gum,2])};
+/* 식욕·일반상태(소화기·비뇨기·호흡기 공통) */
+function genL(o){const L=[],same=[],none=[];o=o||{};
+ if(A.app){const ap=[];const n=A.app===AP_N&&(!A.fast||A.fast==='없음')&&(!A.a_s||A.a_s==='평소처럼 먹음');
+  if(n)same.push('식사');else{ap.push(isU(A.app)?uv(A.app):[A.app,{[AP_N]:0,[AP_M]:1,[AP_H]:1,[AP_Q]:2,[AP_I]:2,[AP_X]:2}[A.app]??1]);
+   if(A.fast&&A.fast!=='없음')ap.push(isU(A.fast)?', 그 뒤 금식했는지 모름':`, 그 뒤 일부러 금식 ${A.fast}`);
+   if(A.a_s)ap.push(', ',isU(A.a_s)?'간식 먹는지는 '+uv(A.a_s):({'평소처럼 먹음':'간식은 평소처럼 먹음','조금만 먹음':'간식은 조금만 먹음','먹지 않음':['간식도 먹지 않음',1],'먹으려 하지만 씹거나 삼키기 힘들어함':['간식을 씹거나 삼키기 힘들어함',2],'주지 않음':'간식은 주지 않음'})[A.a_s]||A.a_s);
+   L.push(ln('마지막 식사',...ap))}}
+ if(A.a_l!=null)L.push(ln(A.a_s==='먹지 않음'?'사료나 간식을 먹은 마지막 날':'스스로 사료를 먹은 마지막 날',A.a_l==='unk'?'모름':[sd(A.a_l)+(A.a_l_tod?' '+A.a_l_tod:''),dayN(A.a_l)>=2?1:0]));
+ if(A.eng){if(A.eng==='평소와 비슷함')same.push('활력');else L.push(ln('활력',isU(A.eng)?uv(A.eng):[{'활동 감소':'감소'}[A.eng]||A.eng,A.eng==='활동 감소'?1:2]))}
+ if(o.mid)L.push(...o.mid.filter(Boolean));
+ if(A.wat&&!o.nowat){if(A.wat==='평소와 비슷함')same.push('물');else L.push(ln('물 마시는 양',isU(A.wat)?uv(A.wat):[A.wat,A.wat==='거의 마시지 않음'?2:1]))}
+ if(A.wt){if(A.wt==='평소와 비슷함')none.push('체중 변화 없음');else L.push(ln('체중',isU(A.wt)?uv(A.wt):[A.wt,A.wt==='줄어든 것 같음'?1:0]))}
+ if(o.tail)o.tail(L,same,none);
+ L.push(okl(same,none));return L}
 const POPLAB={eng:'기립 불가·반응 저하',tox:'독성 물질 섭취',mcat:'요도 폐색 의심',anu:'소변이 나오지 않음(요도 폐색 확인)'};
 function midPrio(){const m=[],c=sp()==='c',sick=vomY()||appLow()||engLow();
  const BM='진료 전에 배 초음파로 방광을 먼저 확인할 수 있습니다. 접수 데스크에서 안내해 드립니다.',TM='먹은 것에 따라 먼저 확인이 필요할 수 있습니다. 접수 데스크에 알려 주세요.';
@@ -261,20 +294,6 @@ function ohItems(c,P){return [
   {id:'m_st',t:'multi',q:'그 약은 지금 어떻게 쓰고 있나요?',hint:(()=>{const l=[...(A.m_inj||[]),...(A.m_or||[])].filter(x=>!/없음|모름|잘 모르겠음/.test(x));return l.length?'고른 약: 〔'+l.join(', ')+'〕':undefined})(),w:()=>medY()&&!(has('m_or','먹는 약은 없음')&&!INJS().length),req:1,c:2,o:O('계속 쓰는 중','최근 2주 안에 새로 시작함','최근 2주 안에 양을 바꿈','최근 2주 안에 중단함','!잘 모르겠음')},
   {t:'info',w:()=>has('oh',OH4)||has('ov_t','검사'),html:'검사 결과지가 있으면 아래 ‘사진 올리기’에서 올려 주세요. 날짜와 결과는 진료 때 함께 확인합니다.'},
  ]}
-function ohSum(P){const L=[];
- if(has('oh','해당 없음'))L.push(['다른 병원 진료·질환·약·검사 없음',0]);
- if(P&&P.pre)L.push(...P.pre);
- if(ovY()){L.push([`타병원 진료 ${sd(A.ov_d)}: ${has('ov_t','잘 모르겠음')?'진료 내용 미확인':fmtList(A.ov_t||[])}`,1]);
-  if(A.ov_r)L.push([`치료 후 ${A.ov_r==='아직 판단하기 어려움'?'경과 판단 어려움':A.ov_r}`,['더 나빠짐','잠시 좋아졌다가 다시 나빠짐'].includes(A.ov_r)?1:0]);
-  if(A.ov_m!=null)L.push([A.ov_m==='nx'?'처방약 아직 안 먹임':`처방약 마지막 투약 ${sd(A.ov_m)}`,0]);
-  if(A.ov_x)L.push([`"${A.ov_x}"`,0])}
- if(P&&P.ah)L.push(...P.ah);
- if(dzY())L.push([`진단 질환: ${A.dz_x||'미입력'}`,1]);
- if(medY()){const m=MEDS();L.push([m.length?`투약/주사: ${m.join(', ')}${A.m_x?` ("${A.m_x}")`:''}`:has('m_inj','주사는 없음')&&has('m_or','먹는 약은 없음')?'투약/주사 없음':'투약/주사: 미입력',P&&P.medLv?P.medLv(m):1]);
-  if(A.m_st){const t=A.m_st.includes('잘 모르겠음')?'사용 상태 미확인':fmtList(A.m_st);L[L.length-1][0]+=` (${t})`;if(A.m_st.some(x=>x.startsWith('최근 2주')))L[L.length-1][1]=Math.max(L[L.length-1][1],2)}}
- else if(A.oh&&!has('oh','해당 없음'))L.push(['평소 먹이는 약·주사 없음',0]);
- if(has('oh',OH4))L.push(['최근 3개월 타병원 검사 있음(결과지 확인)',0]);
- return L}
 const HX2='집에서 먼저 해 본 것이 있음',HX3='전에도 비슷한 증상이 있었음',HX5='같이 사는 동물도 비슷한 증상이 있음',HX7='요도가 막혀 소변줄을 넣은 적이 있음',HX8='중독을 일으킬 수 있는 것을 먹거나 핥았을 수 있음';
 const recPast=()=>has('oh',HX3);
 const tox=()=>has('ex',HX8);
@@ -599,78 +618,60 @@ function summary(){const c=sp()==='c';const G=[];const add=(lab,L)=>G.push([lab,
  const sysLow=engLow()||vomY()||appLow();const lh=lastH();const pyo=fInt()&&(watUp()||A.u_vol==='증가');
  /* 경과 */
  {const ev=[];const n=v=>v==null?-1:typeof v==='object'?(v.s==='b'?20:typeof v.s==='number'?v.s:-1):dayN(v);
-  if(voidP()&&A.u_r){ev.push([`소변 변화 ${rg(A.u_r,A.u_r_tod)}`,0,n(A.u_r)]);if(A.u_tl)ev.push([`"${A.u_tl}"`,0,n(A.u_r)])}
-  if(sym(U4)&&A.u_cd!=null)ev.push([`소변 색 변화 처음 ${sd(A.u_cd)}`,0,n(A.u_cd)]);
-  if(sym(U5)&&A.u_pd!=null)ev.push([`다른 곳 배뇨 처음 ${sd(A.u_pd)}`,0,n(A.u_pd)]);
-  if(volP()&&A.u_wd!=null)ev.push([`물·소변 양 변화 처음 ${sd(A.u_wd)}`,0,n(A.u_wd)]);
-  if(sym(U8)&&A.g_d!=null)ev.push([`생식기 핥음 처음 ${sd(A.g_d)}`,0,n(A.g_d)]);
-  if(A.a_f!=null)ev.push([`먹는 양 감소 ${sd(A.a_f)}~`,1,n(A.a_f)]);
-  if(vomY()&&A.vd!=null)ev.push([`마지막 구토 ${sd(A.vd)}`,1,n(A.vd)-.1]);
-  ev.sort((a,b)=>b[2]-a[2]);add('경과',ev.map(([t,l])=>[t,l]))}
+  if(voidP()&&A.u_r){ev.push([ln('소변 변화',rg(A.u_r,A.u_r_tod)),n(A.u_r)]);if(A.u_tl)ev.push([ln('소변 경과',`"${A.u_tl}"`),n(A.u_r)])}
+  if(sym(U4)&&A.u_cd!=null)ev.push([ln('소변 색 변화',fr(A.u_cd)),n(A.u_cd)]);
+  if(sym(U5)&&A.u_pd!=null)ev.push([ln('다른 곳에 소변',fr(A.u_pd)),n(A.u_pd)]);
+  if(volP()&&A.u_wd!=null)ev.push([ln('물·소변 양 변화',fr(A.u_wd)),n(A.u_wd)]);
+  if(sym(U8)&&A.g_d!=null)ev.push([ln('생식기 핥음',fr(A.g_d)),n(A.g_d)]);
+  if(A.a_f!=null)ev.push([ln('먹는 양 감소',fr(A.a_f)),n(A.a_f)]);
+  ev.sort((a,b)=>b[1]-a[1]);add('경과',ev.map(x=>x[0]))}
  /* 배뇨 */
- {const L=[];
-  if(A.who)L.push([{'이 아이가 소변을 보는 모습을 직접 봄':'이 아이 소변 직접 확인','이 아이만 쓰는 화장실이나 자리에서 확인함':'이 아이만 쓰는 화장실에서 확인','어느 고양이 소변인지 확실하지 않음':'어느 고양이 소변인지 모름','확인하지 못함':'누구의 소변인지 미확인'}[A.who],A.who.startsWith('이 아이')?0:1]);
-  if(A.u_fq)L.push(isU(A.u_fq)?['화장실 가는 횟수 미확인',0]:[`화장실 가는 횟수 ${A.u_fq==='평소와 비슷함'?'평소와 비슷':A.u_fq}`,A.u_fq==='평소와 비슷함'?0:1]);
-  if(A.u_amt){let t,l;
-   if(isU(A.u_amt)){t='가장 최근 소변 양 미확인';l=mCat()&&(strain()||sysLow||painAny())?3:mCat()?2:0}
-   else{t={'평소만큼 나옴':'가장 최근 소변 평소만큼 나옴',[MORE]:'가장 최근 소변 평소보다 증가',[LESS]:'가장 최근 소변 평소보다 감소',[DROPS]:'가장 최근 소변 방울방울',[NOFLOW]:'가장 최근 소변 자세만 잡고 안 나옴'}[A.u_amt];
-    l=A.u_amt===NOFLOW?3:A.u_amt===DROPS?(mCat()||strain()||sysLow||painAny()?3:2):A.u_amt===LESS?(mCat()?2:1):0;
-    if(mCat()&&blockAmt()&&sysLow)t+=` · ${O(vomY()&&'구토',engLow()&&'활력 저하',appLow()&&'식욕 저하').join('·')} 동반`}
-   L.push([t,l])}
-  if(A.u_vol)L.push(isU(A.u_vol)?['하루 소변량 미확인',0]:[`하루 소변량 ${A.u_vol==='평소와 비슷함'?'평소와 비슷':A.u_vol}`,A.u_vol==='감소'?(sysLow?3:2):A.u_vol==='증가'?(pyo&&sysLow?3:pyo?2:1):0]);
-  if(A.u_last!=null&&[LESS,DROPS,NOFLOW].includes(A.u_amt))L.push([A.u_last==='unk'?'마지막 정상량 배뇨 시각 미확인':`마지막 정상량 배뇨 확인: ${itS('u_last')}`,A.u_amt===NOFLOW||A.u_last==='unk'&&blockAmt()?3:lh!=null&&lh>=12?2:1]);
-  if(A.u_bh)L.push(has('u_bh','평소와 비슷함')?['소변 볼 때 모습 평소와 비슷',0]:isU(A.u_bh)?['소변 볼 때 모습 미확인',0]:[A.u_bh.map(x=>({'힘을 줌':'힘줌','소리를 내거나 아파함':'소리 내거나 아파함','자세를 풀었다가 금방 다시 잡음':'자세 풀었다가 금방 다시 잡음','소변 자세를 잡은 뒤 생식기를 핥음':'자세 잡은 뒤 생식기 핥음'})[x]||x).join(', '),mCat()&&strain()?2:1]);
-  if(A.u_st)L.push(isU(A.u_st)?['소변 줄기 미확인',0]:has('u_st','평소처럼 나옴')?['소변 줄기 평소와 비슷',0]:[`소변 줄기 ${A.u_st.join(', ')}`,2]);
-  if(A.u_x)L.push([`"${A.u_x}"`,1]);
-  if(L.length)add('배뇨',L)}
+ {const L=[],same=[];
+  if(A.u_fq){if(A.u_fq==='평소와 비슷함')same.push('화장실 가는 횟수');else L.push(ln('화장실 가는 횟수',isU(A.u_fq)?uv(A.u_fq):[A.u_fq,1]))}
+  if(A.u_amt)L.push(ln('가장 최근 소변',isU(A.u_amt)?[uv(A.u_amt),mCat()&&(strain()||sysLow||painAny())?2:mCat()?1:0]:[A.u_amt,[NOFLOW,DROPS].includes(A.u_amt)||(A.u_amt===LESS&&mCat())?2:A.u_amt===LESS?1:0]));
+  if(A.u_last!=null&&[LESS,DROPS,NOFLOW].includes(A.u_amt))L.push(ln('평소만큼 본 마지막 소변',[itS('u_last'),A.u_amt===NOFLOW||A.u_last==='unk'&&blockAmt()||lh!=null&&lh>=12?2:1]));
+  if(A.u_vol){if(A.u_vol==='평소와 비슷함')same.push('하루 소변량');else L.push(ln('하루 소변량',isU(A.u_vol)?uv(A.u_vol):[A.u_vol,A.u_vol==='감소'||pyo&&sysLow?2:1]))}
+  if(A.u_bh){if(has('u_bh','평소와 비슷함'))same.push('소변 볼 때 모습');else L.push(ln('소변 볼 때',isU(A.u_bh)?uv(A.u_bh):[A.u_bh.join(', '),mCat()&&strain()?2:1]))}
+  if(A.u_st){if(has('u_st','평소처럼 나옴'))same.push('소변 줄기');else L.push(ln('소변 줄기',isU(A.u_st)?uv(A.u_st):[A.u_st.join(', '),has('u_st','방울방울 떨어짐')?2:1]))}
+  if(A.u_x)L.push(ln('보호자가 적은 내용',[`"${A.u_x}"`,1]));
+  if(A.who)L.push(ln('누구의 소변인지',A.who.startsWith('이 아이')?{'이 아이가 소변을 보는 모습을 직접 봄':'이 아이가 보는 모습을 직접 봄','이 아이만 쓰는 화장실이나 자리에서 확인함':'이 아이만 쓰는 화장실이나 자리에서 확인'}[A.who]:[A.who==='확인하지 못함'?A.who:'확실하지 않음(다른 고양이 것일 수 있음)',1]));
+  L.push(okl(same,[]));if(L.length)add('배뇨',L)}
  /* 소변 색 */
- if(sym(U4)&&A.u_c){const L=[];const cs=A.u_c.map(x=>({'피처럼 보이는 붉은 덩어리가 있음':'붉은 덩어리','모래 같은 알갱이가 보임':'모래 같은 알갱이','물처럼 색이 거의 없음':'물처럼 색이 거의 없음'})[x]||x);
-  L.push(isU(A.u_c)?['소변 모습 미확인',0]:[cs.join(', '),LVM(A.u_c,{'갈색·콜라색':3,'빨강·분홍':2,'피처럼 보이는 붉은 덩어리가 있음':2,'모래 같은 알갱이가 보임':2,'뿌옇게 탁함':1,'진한 노랑·주황':1,'물처럼 색이 거의 없음':1})]);
-  if(A.u_bl){const b=[].concat(A.u_bl);L.push(isU(A.u_bl)?['붉은색 모습 미확인',0]:[b.join(', '),b.includes('소변을 보지 않을 때도 생식기 주변에 피가 묻음')?2:1])}
+ if(sym(U4)&&A.u_c){const L=[];const M={'갈색·콜라색':2,'빨강·분홍':2,'피처럼 보이는 붉은 덩어리가 있음':2,'모래 같은 알갱이가 보임':1,'뿌옇게 탁함':1,'진한 노랑·주황':1,'물처럼 색이 거의 없음':1};
+  L.push(ln('소변 색',...(isU(A.u_c)?[uv(A.u_c)]:sj(A.u_c.map(x=>[({'피처럼 보이는 붉은 덩어리가 있음':'붉은 덩어리','모래 같은 알갱이가 보임':'모래 같은 알갱이'})[x]||x,M[x]||0])))));
+  if(A.u_bl){const b=[].concat(A.u_bl);L.push(ln('붉게 보인 때',isU(A.u_bl)?uv(b):[b.join(', '),b.includes('소변을 보지 않을 때도 생식기 주변에 피가 묻음')?2:1]))}
   add('소변 색',L)}
  /* 다른 곳 배뇨 */
  if(sym(U5)&&A.u_pl){const L=[];
-  L.push(isU(A.u_pl)?['다른 곳 배뇨 모습 미확인',0]:[A.u_pl.join(', '),has('u_pl','걸을 때 소변이 방울방울 떨어짐')||has('u_pl','쉬거나 자던 자리가 소변에 젖음')?2:1]);
-  if(A.u_yg)L.push(isU(A.u_yg)?['언제부터인지 미확인',0]:[A.u_yg,A.u_yg==='다 자란 뒤 처음 나타남'?1:0]);
-  if(A.u_env)L.push(has('u_env','해당 없음')?['집 환경 변화 없음',0]:isU(A.u_env)?['집 환경 변화 미확인',0]:[`집 환경 변화: ${A.u_env.join(', ')}`,1]);
-  if(A.u_px)L.push([`장소·상황: "${A.u_px}"`,0]);
+  L.push(ln('모습',isU(A.u_pl)?uv(A.u_pl):[A.u_pl.join(', '),1]));
+  if(A.u_yg)L.push(ln('언제부터',isU(A.u_yg)?uv(A.u_yg):[A.u_yg,A.u_yg==='다 자란 뒤 처음 나타남'?1:0]));
+  if(A.u_env)L.push(ln('집 환경 변화',has('u_env','해당 없음')?'없음':isU(A.u_env)?uv(A.u_env):[A.u_env.join(', '),1]));
+  if(A.u_px)L.push(ln('장소·상황',`"${A.u_px}"`));
   add('다른 곳 배뇨',L)}
- /* 물·소변량 */
- {const L=[];
-  if(A.wat)L.push(isU(A.wat)?['음수량 미확인',0]:[{'평소와 비슷함':'음수량 평소와 비슷','증가':'음수량 증가','감소':'음수량 감소'}[A.wat],watUp()?(pyo&&sysLow?3:pyo?2:1):A.wat==='감소'?1:0]);
-  add('음수',L)}
- /* 생식기 */
- {const L=[];
-  if(A.g_dc)L.push(has('g_dc','묻은 것 없음')?['생식기 주변 묻은 것 없음',0]:isU(A.g_dc)?['생식기 주변 미확인',0]:[`생식기 주변 ${A.g_dc.join(', ')}`,fInt()&&(has('g_dc','누렇거나 초록빛을 띠는 분비물')||has('g_dc','피'))?(sysLow?3:2):1]);
-  if(A.rep)L.push(isU(A.rep)?['최근 2개월 발정·분비물 미확인',0]:has('rep','해당 없음')?['최근 2개월 발정·분비물 없음',0]:[`최근 2개월: ${A.rep.join(', ')}`,A.rep.length>1||!has('rep','발정이 있었음')?(sysLow?3:2):1]);
-  add('생식기',L)}
- /* 일반상태 */
- {const L=[];
-  if(A.eng)L.push(isU(A.eng)?['활력 미확인',0]:[{'평소와 비슷함':'활력 평소와 비슷','활동 감소':'활력 감소','대부분 누워 지냄':'대부분 누워 지냄','대부분 웅크리거나 숨어 지냄':'대부분 웅크리거나 숨어 지냄','일어서지 못하거나 불러도 거의 반응하지 않음':'일어서지 못함·반응 거의 없음'}[A.eng],A.eng==='평소와 비슷함'?0:A.eng==='활동 감소'?1:A.eng.startsWith('일어서지')?3:2]);
-  APPSUM(L,c);
-  if(A.vom)L.push(vomY()?[`최근 구토 있음${A.vd!=null?' (마지막 '+sd(A.vd)+')':''}`,voidP()&&engLow()?2:1]:A.vom==='없음'?['최근 구토 없음',0]:['구토 미확인',0]);
-  if(A.pn){const pp=A.pn.filter(x=>!PNX.includes(x)&&x!==BLAD);if(has('pn','해당 없음'))L.push(['배 아파 보이는 모습 없음',0]);else if(isU(A.pn))L.push(['배 아파 보이는 모습 미확인',0]);else if(pp.length)L.push([`배 아파 보임: ${pp.join(', ')}`,2]);
-   if(has('pn',BLAD))L.push(['아랫배가 불러 보이거나 단단해 보임',mCat()&&blockAmt()?3:1])}
-  add('일반상태',L)}
- /* 병력·투약 */
- {const R=[],H=[];
-  if(recPast()){const nm=(A.rec_dx||[]).filter(x=>!['병명을 듣지 못함','진료받지 않음','기억나지 않음'].includes(x)).map(x=>x==='그 밖의 병명'&&A.rec_dxx?A.rec_dxx:x);R.push([`전에도 비슷한 증상: ${isU(A.rec)?'시기 미확인':A.rec||''}${nm.length?' · '+nm.join(', '):has('rec_dx','진료받지 않음')?' · 진료 안 받음':has('rec_dx','병명을 듣지 못함')?' · 병명 못 들음':''}`,has('rec_dx','요도가 막혔다고 들음')?2:1])}
-  if(cathY())R.push([`소변줄 이력${has('ov_t','소변줄')?' (이번 증상 타병원)':A.cath?` (마지막 ${isU(A.cath)?'시기 미확인':A.cath})`:''}`,mCat()&&voidP()?3:2]);
-  if(A.home){H.push([`집에서: ${homeL()}`,0]);if(A.h_vet)H.push([A.h_vet==='안내받음'?'수의사 안내받은 약':A.h_vet==='안내받지 않음'?'수의사 안내 없이 먹임':'수의사 안내 여부 미확인',A.h_vet==='안내받지 않음'?1:0]);if(A.h_x)H.push([`"${A.h_x}"`,0])}
-  const L=ohSum({pre:R,ah:H,medLv:m=>(c&&m.some(x=>/SGLT2|먹는 당뇨약/.test(x))&&(vomY()||appLow()||engLow()))?3:((m.some(x=>/이뇨제|스테로이드/.test(x))&&(sym(U6)||watUp()))?2:m.some(x=>/소염진통제|당뇨/.test(x))?2:1)});
-  if(tox()){const sure=['먹거나 핥는 모습을 직접 봄','남은 흔적을 발견함'].includes(A.tox_ev);L.push([`신장 독성 노출: "${A.tox_x||'-'}" · ${({'먹거나 핥는 모습을 직접 봄':'직접 봄','다른 사람이 봤다고 함':'다른 사람이 봄','남은 흔적을 발견함':'흔적 발견','의심만 됨':'의심만'})[A.tox_ev]||''} · ${itS('tox_d')}`,sure?3:2])}
-  if(A.ex)L.push(has('ex','해당 없음')?['최근 2주 생활 변화 없음',0]:isU(A.ex)?['최근 2주 생활 변화 미확인',0]:[`최근 2주: ${A.ex.join(', ')}`,tox()?2:1]);
-  if(A.wt)L.push(isU(A.wt)?['체중 변화 미확인',0]:[{'평소와 비슷함':'체중 변화 없음','줄어든 것 같음':'체중 감소 느낌','늘어난 것 같음':'체중 증가 느낌'}[A.wt],A.wt==='줄어든 것 같음'?(sym(U6)?2:1):0]);
-  add('병력·투약',L)}
- /* 식이 */
- {const L=[];if(A.df)L.push([`주식: ${A.df.join(', ')}${A.dfx?` ("${A.dfx}")`:''}`,0]);
-  if(A.rx)L.push(A.rx==='먹지 않음'?['처방식 안 먹음',0]:A.rx==='잘 모르겠음'?['처방식 여부 모름',0]:[`${A.rx}${A.rx_o==='간식이나 다른 음식도 먹음'?' + 간식·다른 음식도 먹음':A.rx_o==='처방식만 먹음'?'만 먹음':''}`,A.rx_o==='간식이나 다른 음식도 먹음'?1:0]);
-  add('식이',L)}
+ /* 음수·생식기 */
+ {const L=[],same=[],none=[];
+  if(A.wat){if(A.wat==='평소와 비슷함')same.push('물 마시는 양');else L.push(ln('물 마시는 양',isU(A.wat)?uv(A.wat):[A.wat,pyo&&sysLow&&watUp()?2:1]))}
+  if(A.g_dc){if(has('g_dc','묻은 것 없음'))none.push('생식기 주변에 묻은 것 없음');else L.push(ln('생식기 주변',isU(A.g_dc)?uv(A.g_dc):[A.g_dc.join(', '),fInt()&&(has('g_dc','누렇거나 초록빛을 띠는 분비물')||has('g_dc','피'))?2:1]))}
+  if(A.rep){if(has('rep','해당 없음'))none.push('최근 2개월 발정·분비물 없음');else L.push(ln('최근 2개월',isU(A.rep)?'발정·분비물 '+uv(A.rep):[A.rep.join(', '),A.rep.length>1||!has('rep','발정이 있었음')?2:1]))}
+  L.push(okl(same,none));add('음수·생식기',L)}
+ /* 식욕·일반상태 */
+ {const M=[],N=[];
+  if(A.vom){if(vomY())M.push(ln('최근 구토',[`있음${A.vd!=null?` (마지막 ${sd(A.vd)})`:''}`,voidP()&&engLow()?2:1]));else if(A.vom==='없음')N.push('최근 구토 없음');else M.push(ln('최근 구토',uv(A.vom)))}
+  if(A.pn){const pp=A.pn.filter(x=>!PNX.includes(x)&&x!==BLAD);if(has('pn','해당 없음'))N.push('배 통증 의심 모습 없음');else if(isU(A.pn))M.push(ln('배 통증 의심',uv(A.pn)));else if(pp.length)M.push(ln('배 통증 의심',[pp.join(', '),2]));
+   if(has('pn',BLAD))M.push(ln('아랫배',['불러 보이거나 만지면 단단함',mCat()&&blockAmt()?2:1]))}
+  add('식욕·일반상태',genL({mid:M,nowat:1,tail:(L,same,none)=>none.unshift(...N)}))}
+ /* 진료 이력 */
+ add('진료 이력',ohSum({pre:recPast()?[recL()]:[]}));
+ /* 식이·생활 */
+ {const L=[],no=[];
+  if(tox()){const sure=['먹거나 핥는 모습을 직접 봄','남은 흔적을 발견함'].includes(A.tox_ev);L.push(ln('신장에 해로운 것',[`"${A.tox_x||'-'}"`,sure?2:1],`, ${({'먹거나 핥는 모습을 직접 봄':'직접 봄','다른 사람이 봤다고 함':'다른 사람이 봄','남은 흔적을 발견함':'흔적 발견','의심만 됨':'의심만 됨'})[A.tox_ev]||''}, ${itS('tox_d')}`))}
+  if(A.df||A.rx)L.push(ln('주식',(A.df||[]).join(', '),A.dfx&&` ("${A.dfx}")`,A.rx&&(A.rx==='먹지 않음'?', 처방식 먹지 않음':A.rx==='잘 모르겠음'?', 처방식인지 모름':`, ${A.rx}`),A.rx_o==='처방식만 먹음'&&'만 먹음',A.rx_o==='간식이나 다른 음식도 먹음'&&[' (간식이나 다른 음식도 먹음)',1]));
+  if(c&&(A.cats||A.u_box))L.push(ln('생활',O(A.cats&&(A.cats==='없음'?'혼자 지냄':A.cats),A.u_box&&'화장실 '+A.u_box).join(', ')));
+  if(A.ex){const e=A.ex.filter(x=>x!==HX8);if(has('ex','해당 없음'))no.push('최근 2주 생활 변화 없음');else if(isU(A.ex))L.push(ln('최근 2주 생활 변화',uv(A.ex)));else if(e.length)L.push(ln('최근 2주 생활 변화',[e.join(', '),1]))}
+  L.push(okl([],no));add('식이·생활',L)}
  {const L=[];if(A.memo)L.push([`"${A.memo}"`,1]);if(photos)L.push([`사진 ${photos}장`,0]);add('보호자 메모',L)}
  add('확인할 점',flags().C.map(t=>[t,0]));
- const head=HEADL('비뇨기 문진표');
- const env=c?O(A.cats&&(A.cats==='없음'?'혼자 지냄':A.cats),A.u_box&&'화장실 '+A.u_box).join(' · '):'';
- return {head,basic:[env,ABN().join(', ')].filter(Boolean).join(' · '),G}}
+ return {head:HEADL('비뇨기 문진표'),basic:ABN().join(', '),hist:HISTL(cathY()&&`소변줄을 넣은 이력(${has('ov_t','소변줄')?'이번 증상, 다른 병원':A.cath?isU(A.cath)?'시기 모름':A.cath:''})`.replace('()',''),has('rec_dx','요도가 막혔다고 들음')&&!cathY()&&'요도가 막혔던 이력'),G}}
 const jo=(w,a,b)=>{w=String(w);const x=w.replace(/\s*\([^)]*\)$/,'');if(/\d+[.\/]\d+$/.test(x))return w+a;const c=x.charCodeAt(x.length-1)-44032;return w+(c>=0&&c<11172&&c%28?a:b)};
 const end=t=>/[.]$/.test(t)?t:t+'.';
 /* 첫 줄: [피부 문진표] 콩이 9y CM · 12/27 11:06 */
@@ -681,9 +682,10 @@ function prio(){const L=typeof POPLAB!=='undefined'?POPLAB:{};const ks=popKeys()
 function sumHTML(s){let h=`<div style="font-weight:700">${esc(s.head)}</div>`+(s.basic?`<div style="font-weight:700">${esc(s.basic)}</div>`:'');
  {const pr=prio();if(pr)h+=`<div style="${pr.lv==='우선 진료'?'color:#b3261e;font-weight:700':'color:#c25e00;font-weight:700'}">${pr.lv} · ${esc(pr.why.join(', '))}</div>`}
  if(popLast())h+=`<div style="color:#b3261e;font-weight:700">알림 창 표시 ${popLast()}</div>`;
- s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;h+=`<div style="margin-top:7px;line-height:1.55"><div style="color:#7d8a90;font-size:12.5px">[${esc(lab)}]</div>`+L.map(([t,l])=>`<div style="${LVS(l)}">${esc(t)}</div>`).join('')+'</div>'});
+ if(s.hist&&s.hist.length)h+=`<div style="font-weight:700">참고할 이력: ${esc(s.hist.join(' · '))}</div>`;
+ s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;h+=`<div style="margin-top:7px;line-height:1.55"><div style="color:#7d8a90;font-size:12.5px">[${esc(lab)}]</div>`+L.map(x=>x.S?`<div>${x.S.map(([t,l])=>l===2?`<span style="color:#b3261e">${esc(t)}</span>`:l===1?`<b>${esc(t)}</b>`:esc(t)).join('')}</div>`:`<div style="${LVS(x[1])}">${esc(x[0])}</div>`).join('')+'</div>'});
  return h+'<div style="color:#7d8a90;margin-top:8px;font-size:12px">보호자 요약 확인 후 제출</div><div><br></div><div>[추가 문진] </div>'}
-function sumText(s){const o=[s.head,s.basic].filter(Boolean);{const pr=prio();if(pr)o.push(pr.lv+' · '+pr.why.join(', '))}if(popLast())o.push('알림 창 표시 '+popLast());s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;o.push('','['+lab+']',...L.map(([t])=>t))});o.push('','보호자 요약 확인 후 제출','','[추가 문진] ');return o.join('\n')}
+function sumText(s){const o=[s.head,s.basic].filter(Boolean);{const pr=prio();if(pr)o.push(pr.lv+' · '+pr.why.join(', '))}if(popLast())o.push('알림 창 표시 '+popLast());if(s.hist&&s.hist.length)o.push('참고할 이력: '+s.hist.join(' · '));s.G.forEach(([lab,L])=>{L=L.filter(([t])=>t);if(!L.length)return;o.push('','['+lab+']',...L.map(([t])=>t))});o.push('','보호자 요약 확인 후 제출','','[추가 문진] ');return o.join('\n')}
 async function copyRich(b){const s=summary();try{await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([sumHTML(s)],{type:'text/html'}),'text/plain':new Blob([sumText(s)],{type:'text/plain'})})]);b.textContent='서식 포함 복사됨'}
  catch(e){try{const d=document.getElementById('sumbox');const r=document.createRange();r.selectNodeContents(d);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);document.execCommand('copy');sl.removeAllRanges();b.textContent='서식 포함 복사됨'}catch(e2){b.textContent='복사가 막혀 있습니다'}}}
 async function copyPlain(b){try{await navigator.clipboard.writeText(sumText(summary()));b.textContent='글자만 복사됨'}catch(e){b.textContent='복사가 막혀 있습니다'}}
