@@ -7,9 +7,9 @@
 <meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="안내받은 평가">
+<meta name="apple-mobile-web-app-title" content="진료실 아이패드">
 <meta name="theme-color" content="#0f6b6f">
-<title>안내받은 평가 - 브라운동물병원</title>
+<title>진료실 아이패드 - 브라운동물병원</title>
 <style>
 :root{--pri:#0f6b6f;--ink:#1d2b2e;--mute:#5f6f72;--line:#dfe6e7;--bg:#f2f5f5}
 *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
@@ -28,6 +28,9 @@ h1{font-size:26px;margin:0 2px 6px}
 .lock{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:22px;font-size:16px;line-height:1.7}
 .pv{background:#334047;color:#fff;font-size:13px;text-align:center;padding:7px 10px}
 .ld{color:var(--mute);font-size:15px;padding:30px 4px}
+.sec{font-size:15px;color:var(--pri);margin:30px 4px 12px;letter-spacing:.2px}.sec:first-of-type{margin-top:8px}
+/* 진료실 아이패드 (2026-12-30): 문진표·검진 앱을 함께 모음. 넓은 화면에서는 단추를 두 줄로 */
+@media (min-width:700px){main{max-width:860px;padding-left:32px;padding-right:32px}.list.two{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -46,10 +49,13 @@ async function dec(blob){const a=b64(blob);const pt=await crypto.subtle.decrypt(
 function lock(){app.innerHTML='<p class="hosp">브라운동물병원</p><div class="lock">병원 진료실 아이패드에서만 열 수 있는 화면입니다.<br>증상별 문진표는 병원에서 안내한 QR 코드로 접속해 주세요.</div>'}
 /* 같은 번호의 지난 평가와 비교한다. 번호가 없으면 시작하지 않는다 (2026-12-28 원장) */
 const PM='같은 환자번호의 이전 평가 점수와 비교합니다.',pnOk=s=>String(s).replace(/[^0-9A-Za-z-]/g,'').slice(0,12);
+/* 문진표는 휴대폰용과 같은 내용의 아이패드용(k/종류/), 검진 앱은 아이패드용 껍데기(checkup/k/)로 연다 (2026-12-30 원장) */
+const DOCS=[['증상 문진표',1,[['gi/','소화기','구토 · 설사·변 변화 · 배 통증 의심 · 이물 섭취 의심'],['ano/','식욕·활력 저하','구토나 설사 없이 잘 먹지 않음 · 기운이 없음 · 살이 빠짐'],['uro/','비뇨기','소변을 자주 봄 · 잘 나오지 않음 · 소변 색 변화 · 다른 곳에 봄 · 마시는 물·소변 양 변화'],['resp/','호흡기','기침 · 재채기·콧물 · 숨이 빠르거나 힘들어 보임 · 이상한 숨소리 · 쉽게 지침'],['skin/','피부','가려움 · 털 빠짐 · 붉어짐·딱지 · 귀를 긁거나 냄새가 남']]],
+ ['검진·수술',1,[['hc/','건강검진 문진표','검진 당일 상태 · 금식과 준비 사항 확인'],['sx/','수술·마취 전','금식과 최근 상태 확인 · 수술 후 관리 안내'],['../../checkup/k/','건강검진 안내','나이별 검진 구성과 예상 비용 · 보호자용 안내 앱']]]];
 function menu(){
- app.innerHTML='<p class="hosp">브라운동물병원</p><h1>진료실 평가 선택</h1><p class="lead">환자번호를 입력하고 평가를 고른 뒤 보호자에게 건네 주세요.</p><div class="pn" id="pnb"><label for="pno">환자번호 (차트 번호)</label><input id="pno" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><p id="pnm">'+PM+'</p></div><div class="list off" id="lst">'+
+ app.innerHTML='<p class="hosp">브라운동물병원</p><h1>진료실 아이패드</h1><p class="lead">작성할 것을 고른 뒤 보호자에게 건네 주세요.</p><h2 class="sec">안내받은 평가</h2><div class="pn" id="pnb"><label for="pno">환자번호 (차트 번호)</label><input id="pno" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><p id="pnm">'+PM+'</p></div><div class="list off" id="lst">'+
   MENU.map(m=>`<button class="f" type="button" data-id="${m.id}"><div class="tx"><b>${m.t}<span class="r" style="display:inline">${m.r}</span></b><span>${m.s}</span></div><i>›</i></button>`).join('')+
-  '</div><p class="note">작성이 끝나면 맨 아래 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
+  '</div>'+DOCS.map(([h,two,xs])=>`<h2 class="sec">${h}</h2><div class="list${two?' two':''}">`+xs.map(([u,t,s])=>`<a class="f" href="${u}"><div class="tx"><b>${t}</b><span>${s}</span></div><i>›</i></a>`).join('')+'</div>').join('')+'<p class="note">작성이 끝나면 맨 아래 「처음 화면으로」나 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
  const i=document.getElementById('pno'),bx=document.getElementById('pnb'),ms=document.getElementById('pnm');
  i.addEventListener('input',()=>{const v=pnOk(i.value);if(i.value!==v)i.value=v;document.getElementById('lst').classList.toggle('off',!v);if(v){bx.classList.remove('miss');ms.textContent=PM}});
  app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{const v=pnOk(i.value);if(!v){bx.classList.add('miss');ms.textContent='환자번호를 먼저 입력해 주세요.';i.focus();return}openForm(b.dataset.id,v)}));
