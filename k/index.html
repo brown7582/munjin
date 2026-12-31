@@ -28,7 +28,8 @@ h1{font-size:26px;margin:0 2px 6px}
 .lock{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:22px;font-size:16px;line-height:1.7}
 .pv{background:#334047;color:#fff;font-size:13px;text-align:center;padding:7px 10px}
 .ld{color:var(--mute);font-size:15px;padding:30px 4px}
-.sec{font-size:15px;color:var(--pri);margin:30px 4px 12px;letter-spacing:.2px}.sec:first-of-type{margin-top:8px}
+.sec{font-size:15px;color:var(--pri);margin:30px 4px 12px;letter-spacing:.2px}.sec:first-of-type{margin-top:8px}.sec .sm{font-size:13px;font-weight:400;color:var(--mute)}
+.pnw{position:fixed;inset:0;z-index:50;background:rgba(20,30,34,.45);display:flex;align-items:center;justify-content:center;padding:20px}.pnw .pn{width:100%;max-width:420px;margin:0}.pnb{display:flex;gap:8px;margin-top:14px}.pnb button{flex:1;font:inherit;font-size:17px;padding:13px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:inherit}.pnb button[type=submit]{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:700}
 /* 진료실 아이패드 (2026-12-30): 문진표·검진 앱을 함께 모음. 넓은 화면에서는 단추를 두 줄로 */
 @media (min-width:700px){main{max-width:860px;padding-left:32px;padding-right:32px}.list.two{grid-template-columns:1fr 1fr}}
 </style>
@@ -52,21 +53,46 @@ const PM='같은 환자번호의 이전 평가 점수와 비교합니다.',pnOk=
 /* 문진표는 휴대폰용과 같은 내용의 아이패드용(k/종류/), 검진 앱은 아이패드용 껍데기(checkup/k/)로 연다 (2026-12-30 원장) */
 const DOCS=[['증상 문진표',1,[['gi/','소화기','구토 · 설사·변 변화 · 배 통증 의심 · 이물 섭취 의심'],['ano/','식욕·활력 저하','구토나 설사 없이 잘 먹지 않음 · 기운이 없음 · 살이 빠짐'],['uro/','비뇨기','소변을 자주 봄 · 잘 나오지 않음 · 소변 색 변화 · 다른 곳에 봄 · 마시는 물·소변 양 변화'],['resp/','호흡기','기침 · 재채기·콧물 · 숨이 빠르거나 힘들어 보임 · 이상한 숨소리 · 쉽게 지침'],['skin/','피부','가려움 · 털 빠짐 · 붉어짐·딱지 · 귀를 긁거나 냄새가 남']]],
  ['검진·수술',1,[['hc/','건강검진 문진표','검진 당일 상태 · 금식과 준비 사항 확인'],['sx/','수술·마취 전','금식과 최근 상태 확인 · 수술 후 관리 안내'],['../../checkup/k/','건강검진 안내','나이별 검진 구성과 예상 비용 · 보호자용 안내 앱']]]];
+/* 차트번호는 평가 3종을 고를 때만 묻는다(첫 화면에 칸을 두지 않음) (2026-12-31 원장) */
 function menu(){
- app.innerHTML='<p class="hosp">브라운동물병원</p><h1>진료실 아이패드</h1><p class="lead">작성할 것을 고른 뒤 보호자에게 건네 주세요.</p><h2 class="sec">안내받은 평가</h2><div class="pn" id="pnb"><label for="pno">환자번호 (차트 번호)</label><input id="pno" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><p id="pnm">'+PM+'</p></div><div class="list off" id="lst">'+
+ app.innerHTML='<p class="hosp">브라운동물병원</p><h1>진료실 아이패드</h1><p class="lead">작성할 것을 고른 뒤 보호자에게 건네 주세요.</p><h2 class="sec">안내받은 평가 <span class="sm">· 누르면 차트번호를 묻습니다</span></h2><div class="list" id="lst">'+
   MENU.map(m=>`<button class="f" type="button" data-id="${m.id}"><div class="tx"><b>${m.t}<span class="r" style="display:inline">${m.r}</span></b><span>${m.s}</span></div><i>›</i></button>`).join('')+
   '</div>'+DOCS.map(([h,two,xs])=>`<h2 class="sec">${h}</h2><div class="list${two?' two':''}">`+xs.map(([u,t,s])=>`<a class="f" href="${u}"><div class="tx"><b>${t}</b><span>${s}</span></div><i>›</i></a>`).join('')+'</div>').join('')+'<p class="note">작성이 끝나면 맨 아래 「처음 화면으로」나 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
- const i=document.getElementById('pno'),bx=document.getElementById('pnb'),ms=document.getElementById('pnm');
- i.addEventListener('input',()=>{const v=pnOk(i.value);if(i.value!==v)i.value=v;document.getElementById('lst').classList.toggle('off',!v);if(v){bx.classList.remove('miss');ms.textContent=PM}});
- app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>{const v=pnOk(i.value);if(!v){bx.classList.add('miss');ms.textContent='환자번호를 먼저 입력해 주세요.';i.focus();return}openForm(b.dataset.id,v)}));
+ app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>askPno(b.dataset.id,b.querySelector('b').firstChild.textContent)));
 }
+function askPno(id,t){const d=document.createElement('div');d.className='pnw';
+ d.innerHTML=`<form class="pn" autocomplete="off"><label for="pno">${t} · 차트번호</label><input id="pno" type="text" inputmode="numeric" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="12"><p id="pnm">${PM}</p><div class="pnb"><button type="button" id="pnx">취소</button><button type="submit">평가 열기</button></div></form>`;
+ document.body.appendChild(d);const i=d.querySelector('#pno'),ms=d.querySelector('#pnm'),f=d.querySelector('form');setTimeout(()=>i.focus(),50);
+ i.addEventListener('input',()=>{const v=pnOk(i.value);if(i.value!==v)i.value=v;if(v){f.classList.remove('miss');ms.textContent=PM}});
+ d.querySelector('#pnx').onclick=()=>d.remove();
+ f.onsubmit=e=>{e.preventDefault();const v=pnOk(i.value);if(!v){f.classList.add('miss');ms.textContent='차트번호를 입력해 주세요.';i.focus();return}d.remove();openForm(id,v)}}
+/* 평가 화면에도 맨 위 작은 「처음 화면」과 연월 비밀번호(문진표 아이패드용과 같은 규칙). 평가 본체는 바꾸지 않고 펼칠 때 덧붙인다 (2026-12-31 원장).
+   제출한 뒤에는 평가의 원래 동작(저장 확인)을 그대로 둔다 */
+const KHOME=`<style>.iphome{position:fixed;top:max(10px,env(safe-area-inset-top));right:14px;z-index:40;font:600 13px -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#5f6f72;text-decoration:none;border:1px solid #dfe6e7;border-radius:999px;padding:4px 12px;background:#fff}
+.ippin{position:fixed;inset:0;z-index:60;background:rgba(20,30,34,.45);display:flex;align-items:center;justify-content:center;padding:20px}
+.ippin form{background:#fff;border-radius:16px;padding:22px 20px 18px;width:100%;max-width:340px;box-shadow:0 10px 40px rgba(0,0,0,.25);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+.ippin h3{margin:0 0 6px;font-size:18px}.ippin p{margin:0 0 12px;font-size:14px;color:#5f6f72;line-height:1.5}
+.ippin input{width:100%;font:inherit;font-size:26px;font-weight:700;letter-spacing:6px;text-align:center;padding:10px;border:1.5px solid #dfe6e7;border-radius:12px;box-sizing:border-box}
+.ippin .e{color:#b3261e;font-size:14px;min-height:20px;margin:8px 0 0}.ippin .b{display:flex;gap:8px;margin-top:10px}.ippin button{flex:1;font:inherit;font-size:16px;padding:12px;border-radius:12px;border:1.5px solid #dfe6e7;background:#fff}.ippin button[type=submit]{background:#0f6b6f;border-color:#0f6b6f;color:#fff;font-weight:700}</style>
+<script>(function(){
+var codes=function(){var n=new Date(Date.now()+324e5),f=function(d){return String(d.getUTCFullYear()).slice(2)+String(d.getUTCMonth()+1).padStart(2,'0')};return n.getUTCDate()<=7?[f(n),f(new Date(Date.UTC(n.getUTCFullYear(),n.getUTCMonth()-1,1)))]:[f(n)]};
+var done=function(){try{return !!sub}catch(e){return false}};
+function ask(){if(document.getElementById('ippin'))return;var d=document.createElement('div');d.className='ippin';d.id='ippin';
+ d.innerHTML='<form autocomplete="off"><h3>처음 화면으로 돌아갑니다</h3><p>병원 직원이 비밀번호를 입력합니다. 지금까지 고른 답은 남지 않습니다.</p><input inputmode="numeric" maxlength="4" pattern="[0-9]*" aria-label="비밀번호 네 자리"><p class="e" role="alert"></p><div class="b"><button type="button">계속 작성</button><button type="submit">확인</button></div></form>';
+ document.body.appendChild(d);var i=d.querySelector('input'),e=d.querySelector('.e');setTimeout(function(){i.focus()},50);
+ d.querySelector('button[type=button]').onclick=function(){d.remove()};
+ d.querySelector('form').onsubmit=function(ev){ev.preventDefault();if(codes().indexOf(i.value.trim())<0){e.textContent='비밀번호가 맞지 않습니다.';i.value='';i.focus();return}location.reload()}}
+document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('#hosp,#iphome');if(!a||(a.id==='hosp'&&done()))return;ev.preventDefault();ev.stopImmediatePropagation();if(a.id==='iphome'&&done()){var h=document.getElementById('hosp');if(h){h.click();return}location.reload();return}ask()},true);
+document.addEventListener('DOMContentLoaded',function(){var b=document.createElement('a');b.className='iphome';b.id='iphome';b.href='#';b.textContent='처음 화면';document.body.appendChild(b)});
+})();<\/script>`;
+
 async function openForm(id,pno){
  app.innerHTML='<p class="ld">불러오는 중…</p>';
  try{
   const blob=INLINE[id]||(await (await fetch(id+'.enc?v='+VER,{cache:'no-cache'})).text()).trim();
   const html=await dec(blob);
   const M='<meta charset="utf-8">';if(!html.includes(M))throw 0;
-  document.open();document.write(html.replace(M,M+'<script>window.__PNO='+JSON.stringify(pno)+'<\/script>'));document.close();
+  document.open();document.write(html.replace(M,M+'<script>window.__PNO='+JSON.stringify(pno)+'<\/script>'+KHOME));document.close();
  }catch(e){app.innerHTML='<div class="lock">평가를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</div>';setTimeout(menu,2500)}
 }
 addEventListener('hashchange',()=>location.reload());
