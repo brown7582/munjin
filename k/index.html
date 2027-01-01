@@ -21,7 +21,7 @@ h1{font-size:26px;margin:0 2px 6px}
 .f{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:18px 18px;font:inherit;color:inherit;cursor:pointer}
 .f:active{border-color:var(--pri);background:#e9f3f3}
 .f .tx{flex:1}.f b{display:block;font-size:19px}.f .r{font-size:13px;font-weight:600;color:var(--mute);margin-left:6px}
-.f span{display:block;font-size:14px;color:var(--mute);margin-top:4px}.f i{font-style:normal;font-size:24px;color:var(--pri)}
+.f .wip{display:inline-block;margin:0 0 0 8px;padding:2px 9px;border-radius:99px;background:#fff4e5;color:#7a4a00;font-size:13px;font-weight:700;vertical-align:2px}.f .tx>span{display:block;font-size:14px;color:var(--mute);margin-top:4px}.f i{font-style:normal;font-size:24px;color:var(--pri)}
 .pn{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px 18px;margin-bottom:14px}.pn.miss{border-color:#b3261e}.pn label{display:block;font-size:17px;font-weight:700;margin-bottom:10px}.pn input{width:100%;font:inherit;font-size:24px;font-weight:700;letter-spacing:.5px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#f8fafa;color:inherit}.pn input:focus{outline:none;border-color:var(--pri)}.pn p{margin:9px 2px 0;font-size:14px;color:var(--mute);line-height:1.5}.pn.miss p{color:#b3261e;font-weight:600}
 .list.off .f{opacity:.45}
 .note{margin-top:22px;font-size:13px;color:var(--mute);line-height:1.6}
@@ -39,7 +39,7 @@ h1{font-size:26px;margin:0 2px 6px}
 <main id="app"><p class="ld">불러오는 중…</p></main>
 <script>
 (()=>{
-const VER='202612291423',CHK='kUI6+p9nkbfvOanqfPzQ0n/xqqTRbeTNIQuJmtAiNJTdlaDC',MENU=[{"id": "pain", "t": "관절 통증 평가", "r": "CBPI · CSOM", "s": "관절 통증 치료 전후 비교 · 개 CBPI, 고양이 CSOM"}, {"id": "qol", "t": "삶의 질 평가", "r": "HHHHHMM 기반", "s": "노령·만성질환 아이의 삶의 질 · Villalobos 척도 기반"}, {"id": "cog", "t": "인지기능 평가", "r": "CADES", "s": "노령견 인지기능 변화 · CADES"}],INLINE={},PREVKEY='';
+const VER='202701011518',CHK='NPVDZgARp8oupCha0g8AWYKwww9Lto6odzAVaYmwf7V3Fqos',MENU=[{"id": "pain", "t": "관절 통증 평가", "r": "CBPI · CSOM", "s": "관절 통증 치료 전후 비교 · 개 CBPI, 고양이 CSOM"}, {"id": "qol", "t": "삶의 질 평가", "r": "HHHHHMM 기반", "s": "노령·만성질환 아이의 삶의 질 · Villalobos 척도 기반"}, {"id": "cog", "t": "인지기능 평가", "r": "CADES", "s": "노령견 인지기능 변화 · CADES"}],INLINE={},PREVKEY='';
 const app=document.getElementById('app');
 const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return b64(s)};
@@ -49,6 +49,10 @@ async function keyOf(s){return crypto.subtle.importKey('raw',b64u(s),{name:'AES-
 async function dec(blob){const a=b64(blob);const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:a.slice(0,12)},ck,a.slice(12));return new TextDecoder().decode(pt)}
 function lock(){app.innerHTML='<p class="hosp">브라운동물병원</p><div class="lock">병원 진료실 아이패드에서만 열 수 있는 화면입니다.<br>증상별 문진표는 병원에서 안내한 QR 코드로 접속해 주세요.</div>'}
 /* 같은 번호의 지난 평가와 비교한다. 번호가 없으면 시작하지 않는다 (2026-12-28 원장) */
+/* 1시간 안에 쓰다 만 문진표가 있으면 첫 메뉴에 보이고, 누르면 이어서 쓸지 새로 쓸지 고른다 (94번, 2027-01-01 원장) */
+const escH=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),wip=u=>{const k='mj:'+u.replace('/','');try{const d=JSON.parse(ls.get(k)||'null');if(!d||!d.A||d.sub||Date.now()-d.ts>3600e3||d.day!==new Date().toDateString()||!Object.keys(d.A).length)return null;return{k,n:String(d.A.name||'').trim()}}catch(e){return null}};
+function askWip(u,t,w){const d=document.createElement('div');d.className='pnw';d.innerHTML=`<div class="pn" role="dialog" aria-modal="true"><label>${t} · ${w.n?escH(w.n)+' 작성 중':'작성 중'}</label><p style="margin:0 2px">1시간 안에 쓰던 내용이 남아 있습니다.</p><div class="pnb"><button type="button" data-w="go">이어서 작성</button><button type="submit" data-w="new">새로 작성</button></div><div class="pnb" style="margin-top:8px"><button type="button" data-w="x">취소</button></div></div>`;document.body.appendChild(d);
+ d.onclick=e=>{const w1=e.target.dataset&&e.target.dataset.w;if(!w1)return;d.remove();if(w1==='x')return;if(w1==='new')ls.del(w.k);location.href=u}}
 const PM='같은 환자번호의 이전 평가 점수와 비교합니다.',pnOk=s=>String(s).replace(/[^0-9A-Za-z-]/g,'').slice(0,12);
 /* 문진표는 휴대폰용과 같은 내용의 아이패드용(k/종류/), 검진 앱은 아이패드용 껍데기(checkup/k/)로 연다 (2026-12-30 원장) */
 const DOCS=[['증상 문진표',1,[['gi/','소화기','구토 · 설사·변 변화 · 배 통증 의심 · 이물 섭취 의심'],['ano/','식욕·활력 저하','구토나 설사 없이 잘 먹지 않음 · 기운이 없음 · 살이 빠짐'],['uro/','비뇨기','소변을 자주 봄 · 잘 나오지 않음 · 소변 색 변화 · 다른 곳에 봄 · 마시는 물·소변 양 변화'],['resp/','호흡기','기침 · 재채기·콧물 · 숨이 빠르거나 힘들어 보임 · 이상한 숨소리 · 쉽게 지침'],['skin/','피부','가려움 · 털 빠짐 · 붉어짐·딱지 · 귀를 긁거나 냄새가 남']]],
@@ -57,7 +61,8 @@ const DOCS=[['증상 문진표',1,[['gi/','소화기','구토 · 설사·변 변
 function menu(){
  app.innerHTML='<p class="hosp">브라운동물병원</p><h1>진료실 아이패드</h1><p class="lead">작성할 것을 고른 뒤 보호자에게 건네 주세요.</p><h2 class="sec">안내받은 평가 <span class="sm">· 누르면 차트번호를 묻습니다</span></h2><div class="list" id="lst">'+
   MENU.map(m=>`<button class="f" type="button" data-id="${m.id}"><div class="tx"><b>${m.t}<span class="r" style="display:inline">${m.r}</span></b><span>${m.s}</span></div><i>›</i></button>`).join('')+
-  '</div>'+DOCS.map(([h,two,xs])=>`<h2 class="sec">${h}</h2><div class="list${two?' two':''}">`+xs.map(([u,t,s])=>`<a class="f" href="${u}"><div class="tx"><b>${t}</b><span>${s}</span></div><i>›</i></a>`).join('')+'</div>').join('')+'<p class="note">작성이 끝나면 맨 아래 「처음 화면으로」나 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
+  '</div>'+DOCS.map(([h,two,xs])=>`<h2 class="sec">${h}</h2><div class="list${two?' two':''}">`+xs.map(([u,t,s])=>`<a class="f" href="${u}" data-t="${t}"><div class="tx"><b>${t}${(w=>w?`<span class="wip">${w.n?escH(w.n)+' ':''}작성 중</span>`:'')(wip(u))}</b><span>${s}</span></div><i>›</i></a>`).join('')+'</div>').join('')+'<p class="note">작성이 끝나면 맨 아래 「처음 화면으로」나 「새로 시작」을 눌러 이 화면으로 돌아옵니다.</p>';
+ app.querySelectorAll('a.f').forEach(a=>a.addEventListener('click',e=>{const u=a.getAttribute('href'),w=wip(u);if(w){e.preventDefault();askWip(u,a.dataset.t,w)}}));
  app.querySelectorAll('[data-id]').forEach(b=>b.addEventListener('click',()=>askPno(b.dataset.id,b.querySelector('b').firstChild.textContent)));
 }
 function askPno(id,t){const d=document.createElement('div');d.className='pnw';
@@ -95,7 +100,7 @@ async function openForm(id,pno){
   document.open();document.write(html.replace(M,M+'<script>window.__PNO='+JSON.stringify(pno)+'<\/script>'+KHOME));document.close();
  }catch(e){app.innerHTML='<div class="lock">평가를 불러오지 못했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요.</div>';setTimeout(menu,2500)}
 }
-addEventListener('hashchange',()=>location.reload());
+addEventListener('hashchange',()=>location.reload());addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 (async()=>{
  if(PREVKEY)document.getElementById('pv').innerHTML='<div class="pv">미리보기 · 병원 시트로 전송되지 않습니다</div>';
  let k=(location.hash||'').replace(/^#(k=)?/,'');
